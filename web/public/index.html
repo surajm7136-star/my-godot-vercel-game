@@ -6,15 +6,34 @@
   <title>LAST FRONTIER: BATTLE ZONE</title>
   <style>
     html, body { margin: 0; height: 100%; background: #000; color: #ddd; font-family: system-ui, sans-serif; }
-    .wrap { position: fixed; inset: 0; }
-    iframe { border: 0; width: 100%; height: 100%; display: block; }
-    .notice { position: fixed; left: 12px; bottom: 12px; font-size: 13px; opacity: 0.7; }
+    .wrap { position: fixed; inset: 0; width: 100%; height: 100%; }
+    .wrap iframe { width: 100%; height: 100%; border: 0; display: block; }
+    .notice { position: fixed; left: 12px; bottom: 12px; font-size: 13px; opacity: 0.7; pointer-events: none; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <iframe src="/game/index.html" allow="fullscreen; gamepad" title="LAST FRONTIER: BATTLE ZONE"></iframe>
+  <div class="wrap" id="game-wrap">
+    <iframe
+      id="game"
+      src="/game/index.html"
+      title="LAST FRONTIER: BATTLE ZONE"
+      width="100%"
+      height="100%"
+      style="width: 100%; height: 100%; border: 0;"
+      allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write">
+    </iframe>
   </div>
   <div class="notice">Stage 1 technical build. Landing page placeholder.</div>
+  <script>
+    // Give the game keyboard focus on first click or tap, so keys reach the canvas.
+    (function () {
+      var wrap = document.getElementById("game-wrap");
+      var frame = document.getElementById("game");
+      wrap.addEventListener("click", function () {
+        frame.focus();
+        if (frame.contentWindow) frame.contentWindow.focus();
+      });
+    })();
+  </script>
 </body>
 </html>

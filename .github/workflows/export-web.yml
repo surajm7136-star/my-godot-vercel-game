@@ -34,7 +34,11 @@ jobs:
           TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_VERSION}"
           mkdir -p "$TEMPLATE_DIR"
           unzip -q "Godot_v${GODOT_RELEASE}_export_templates.tpz" -d templates_tmp
+          # Fail loudly if the archive layout changes: expect templates/ at the top level.
+          test -d templates_tmp/templates
           mv templates_tmp/templates/* "$TEMPLATE_DIR/"
+          test -f "$TEMPLATE_DIR/web_nothreads_release.zip"
+          ls "$TEMPLATE_DIR" | head -n 20
           godot --version
 
       - name: Import project resources
