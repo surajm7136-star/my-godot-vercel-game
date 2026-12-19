@@ -83,5 +83,8 @@ See `INPUT_SYSTEM.md` for input limitations. Other Stage 1 limitations:
 | 2026-12-19 | Web, commit 90fc5a6 (Vercel deployment `dpl_EXZ4GXDKjwhYoPm59dtpMoY1q5Li`) | Android phone, Brave | Landing page loads; game page at `/game/index.html` loads after `cleanUrls` was disabled; on-screen touch controls are visible | Pass for visibility only. Joystick, look, jump, sprint and pause behaviour not yet tested. |
 | 2026-12-19 | Web, commit 7845d86 (Vercel deployment `dpl_4AhMJGTV4eGGWSp1TveXd2ictMqP`) | Android phone, Brave | Landing page loads; game area stayed black | Fail. Fixed by disabling `cleanUrls` (relative asset paths were resolving to the site root). |
 
+| 2026-12-19 | Web, commit 52a9820 (Vercel deployment `dpl_Fe1EK6u58BA5Ka9qa9G5QUnsyoDh`) | Android phone, Brave | Touch overlay (joystick, JUMP, RUN, USE, pause, label) visible on screen; taps register | Pass for visibility. Joystick, JUMP, RUN, look and pause behaviour not yet tested. |
+| 2026-12-19 | Web, commit d2fa4a8 / 52a9820 (Vercel deployment `dpl_Fe1EK6u58BA5Ka9qa9G5QUnsyoDh`) | Android phone, Brave | Pause menu, Settings, Quit | Fail. Pause menu was sized to zero and appeared in the top-left corner, Settings never appeared, and Quit froze the page on the Web build (get_tree().quit() does not close a browser tab). Fix in progress: size menus from the view, hide Quit on Web. |
+
 ## Next action
 Open the project in the editor, run the automated test command, record the output, then work through the desktop checklist. Only after that, the Android checklist. Report results back so this file can be updated.

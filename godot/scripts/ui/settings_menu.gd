@@ -2,55 +2,70 @@ extends Control
 class_name SettingsMenu
 ## Settings screen: graphics, shadows, render scale, sensitivity, volume, Y inversion.
 ## Each control writes through GameSettings immediately. Back saves to disk.
+## Sized from the real view size, not anchors (see pause_menu.gd for why).
 
 signal back_requested
 
 const QUALITY_NAMES := ["Low", "Medium", "High"]
 
+var _dim: ColorRect
+var _scroll: ScrollContainer
+var _column: VBoxContainer
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	set_anchors_preset(Control.PRESET_FULL_RECT)
 
-	var dim := ColorRect.new()
-	dim.color = Color(0.0, 0.0, 0.0, 0.75)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
+	_dim = ColorRect.new()
+	_dim.color = Color(0.0, 0.0, 0.0, 0.8)
+	add_child(_dim)
 
 	# ScrollContainer keeps every control reachable on short phone screens.
-	var scroll := ScrollContainer.new()
-	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(scroll)
+	_scroll = ScrollContainer.new()
+	add_child(_scroll)
 
-	var column := VBoxContainer.new()
-	column.custom_minimum_size = Vector2(640.0, 0.0)
-	column.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	column.add_theme_constant_override("separation", 10)
-	scroll.add_child(column)
+	_column = VBoxContainer.new()
+	_column.add_theme_constant_override("separation", 10)
+	_column.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_scroll.add_child(_column)
 
 	var title := Label.new()
 	title.text = "SETTINGS"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 36)
-	column.add_child(title)
+	_column.add_child(title)
 
-	_add_option(column, "Graphics quality", "graphics_quality")
-	_add_option(column, "Shadow quality", "shadow_quality")
-	_add_slider(column, "Resolution scale", "resolution_scale", 0.5, 1.0, 0.05)
-	_add_slider(column, "Camera sensitivity", "camera_sensitivity", 0.2, 3.0, 0.1)
-	_add_slider(column, "Touch sensitivity", "touch_sensitivity", 0.2, 3.0, 0.1)
-	_add_slider(column, "Master volume", "master_volume", 0.0, 1.0, 0.05)
-	_add_check(column, "Invert vertical camera", "invert_y")
+	_add_option("Graphics quality", "graphics_quality")
+	_add_option("Shadow quality", "shadow_quality")
+	_add_slider("Resolution scale", "resolution_scale", 0.5, 1.0, 0.05)
+	_add_slider("Camera sensitivity", "camera_sensitivity", 0.2, 3.0, 0.1)
+	_add_slider("Touch sensitivity", "touch_sensitivity", 0.2, 3.0, 0.1)
+	_add_slider("Master volume", "master_volume", 0.0, 1.0, 0.05)
+	_add_check("Invert vertical camera", "invert_y")
 
 	var back := Button.new()
 	back.text = "Back"
 	back.custom_minimum_size = Vector2(0.0, 96.0)
 	back.add_theme_font_size_override("font_size", 28)
 	back.pressed.connect(_on_back)
-	column.add_child(back)
+	_column.add_child(back)
+
+	get_viewport().size_changed.connect(_layout)
+	_layout()
 
 
-func _add_slider(column: VBoxContainer, title: String, key: String, lo: float, hi: float, step: float) -> void:
+func _layout() -> void:
+	var view := get_viewport().get_visible_rect().size
+	position = Vector2.ZERO
+	size = view
+	_dim.position = Vector2.ZERO
+	_dim.size = view
+	_scroll.position = Vector2.ZERO
+	_scroll.size = view
+	_column.custom_minimum_size = Vector2(minf(640.0, view.x - 40.0), 0.0)
+
+
+func _add_slider(title: String, key: String, lo: float, hi: float, step: float) -> void:
 	var label := Label.new()
 	label.add_theme_font_size_override("font_size", 22)
 	var slider := HSlider.new()
@@ -61,11 +76,11 @@ func _add_slider(column: VBoxContainer, title: String, key: String, lo: float, h
 	slider.value = float(GameSettings.get_value(key))
 	label.text = "%s: %.2f" % [title, slider.value]
 	slider.value_changed.connect(_on_slider_changed.bind(key, label, title))
-	column.add_child(label)
-	column.add_child(slider)
+	_column.add_child(label)
+	_column.add_child(slider)
 
 
-func _add_option(column: VBoxContainer, title: String, key: String) -> void:
+func _add_option(title: String, key: String) -> void:
 	var label := Label.new()
 	label.text = title
 	label.add_theme_font_size_override("font_size", 22)
@@ -75,18 +90,18 @@ func _add_option(column: VBoxContainer, title: String, key: String) -> void:
 		option.add_item(option_name)
 	option.select(int(GameSettings.get_value(key)))
 	option.item_selected.connect(_on_option_selected.bind(key))
-	column.add_child(label)
-	column.add_child(option)
+	_column.add_child(label)
+	_column.add_child(option)
 
 
-func _add_check(column: VBoxContainer, title: String, key: String) -> void:
+func _add_check(title: String, key: String) -> void:
 	var check := CheckBox.new()
 	check.text = title
 	check.custom_minimum_size = Vector2(0.0, 56.0)
 	check.add_theme_font_size_override("font_size", 22)
 	check.button_pressed = bool(GameSettings.get_value(key))
 	check.toggled.connect(_on_toggled.bind(key))
-	column.add_child(check)
+	_column.add_child(check)
 
 
 func _on_slider_changed(value: float, key: String, label: Label, title: String) -> void:
