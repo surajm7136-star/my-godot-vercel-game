@@ -21,11 +21,18 @@ const KEY_BINDINGS := {
 var touch_move: Vector2 = Vector2.ZERO
 ## Pixels dragged on the touch look area since the camera last consumed them.
 var touch_look_delta: Vector2 = Vector2.ZERO
+## Diagnostics: how many finger-down events reached the game. Shown in the HUD.
+var touch_press_count: int = 0
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_register_actions()
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and event.pressed:
+		touch_press_count += 1
 
 
 func _register_actions() -> void:
