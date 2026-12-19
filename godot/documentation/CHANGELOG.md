@@ -1,6 +1,11 @@
 # Changelog
 
 ## 0.1.0-stage1 (unreleased, untested)
+### Changed
+- Touch overlay is always visible (device detection was hiding it on the Web build).
+- The mouse is no longer captured on Web or touch devices (pointer-lock banner).
+- HUD shows the detected web, mobile and touch flags for diagnosis.
+
 ### Added
 - Godot 4.3 project `LAST FRONTIER: BATTLE ZONE`, Mobile renderer, 1280x720 canvas_items/expand stretch.
 - Autoloads: `GameSettings` (persistent settings, graphics, audio buses), `GameInput` (input actions, touch state).

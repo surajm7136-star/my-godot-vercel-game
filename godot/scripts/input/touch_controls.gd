@@ -5,15 +5,14 @@ class_name TouchControls
 ## Layout is authored in the 1280x720 reference space. The stretch mode
 ## (canvas_items + expand) scales it to each phone's screen; anchors keep it on the edges.
 
-@export var force_visible: bool = false  ## Set true to preview the layout on desktop.
-
 const MARGIN := 40.0
 
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	visible = force_visible or DisplayServer.is_touchscreen_available() or OS.has_feature("mobile")
+	# Always visible in Stage 1. Device detection was hiding the overlay in the Web build.
+	visible = true
 	_build()
 
 

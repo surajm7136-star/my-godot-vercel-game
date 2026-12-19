@@ -53,6 +53,12 @@ func release_action(action: StringName) -> void:
 	Input.action_release(action)
 
 
+## True only for native desktop builds with a mouse. Web and touch devices never capture
+## the mouse: browsers show a pointer-lock banner and it breaks touch play.
+func should_capture_mouse() -> bool:
+	return not (OS.has_feature("web") or OS.has_feature("mobile") or DisplayServer.is_touchscreen_available())
+
+
 ## Returns accumulated look drag in pixels and clears it.
 func consume_touch_look() -> Vector2:
 	var delta := touch_look_delta

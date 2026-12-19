@@ -25,6 +25,7 @@ func _process(delta: float) -> void:
 		return
 	_refresh_timer = 0.25
 	var stats := PerformanceMonitor.snapshot()
-	text = "FPS %d  |  %.1f ms  |  draw calls %d\nState: %s" % [
-		stats["fps"], stats["frame_ms"], stats["draw_calls"], _state_text
+	text = "FPS %d  |  %.1f ms  |  draw calls %d\nState: %s\nweb=%s mobile=%s touch=%s" % [
+		stats["fps"], stats["frame_ms"], stats["draw_calls"], _state_text,
+		OS.has_feature("web"), OS.has_feature("mobile"), DisplayServer.is_touchscreen_available()
 	]

@@ -41,7 +41,7 @@ func _process(_delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	# Desktop only: clicking the game captures the mouse for camera control.
-	if get_tree().paused or OS.has_feature("mobile"):
+	if get_tree().paused or not GameInput.should_capture_mouse():
 		return
 	if event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -64,7 +64,7 @@ func resume() -> void:
 	get_tree().paused = false
 	pause_menu.visible = false
 	settings_menu.visible = false
-	if not OS.has_feature("mobile"):
+	if GameInput.should_capture_mouse():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 

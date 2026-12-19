@@ -14,5 +14,5 @@ func _ready() -> void:
 	camera_rig.set_target(player)
 	player.locomotion_changed.connect(ui.hud.set_locomotion)
 	ui.hud.set_locomotion(player.get_locomotion_state())
-	if not OS.has_feature("mobile"):
+	if GameInput.should_capture_mouse():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
