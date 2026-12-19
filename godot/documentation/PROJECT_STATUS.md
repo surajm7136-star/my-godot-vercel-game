@@ -16,9 +16,9 @@ Every feature below is marked **Untested** until someone records a result from t
 | Camera follow, mouse orbit, wheel zoom | Yes | No | No | n/a |
 | Camera collision (SpringArm3D) | Yes | No | No | No |
 | Camera pinch zoom and touch orbit | Yes | No | n/a | No |
-| Virtual joystick | Yes | No | n/a | No |
-| Touch look area | Yes | No | n/a | No |
-| Jump, sprint, interact, pause buttons | Yes | No | n/a | No |
+| Virtual joystick | Yes | No | n/a | Visible (Web build, Android browser); behaviour untested |
+| Touch look area | Yes | No | n/a | Visible (Web build, Android browser); behaviour untested |
+| Jump, sprint, interact, pause buttons | Yes | No | n/a | Visible (Web build, Android browser); behaviour untested |
 | Settings menu (all options) | Yes | No | No | No |
 | Settings save/load (`user://settings.cfg`) | Yes | No | No | No |
 | Pause and resume | Yes | No | No | No |
@@ -76,6 +76,12 @@ See `INPUT_SYSTEM.md` for input limitations. Other Stage 1 limitations:
 - Safe-area insets not applied.
 - Export preset was written by hand and must be validated in the editor.
 - Settings and graphics controls have not been measured for performance benefit.
+
+## Test log
+| Date | Build | Device / browser | What was checked | Result |
+|---|---|---|---|---|
+| 2026-12-19 | Web, commit 90fc5a6 (Vercel deployment `dpl_EXZ4GXDKjwhYoPm59dtpMoY1q5Li`) | Android phone, Brave | Landing page loads; game page at `/game/index.html` loads after `cleanUrls` was disabled; on-screen touch controls are visible | Pass for visibility only. Joystick, look, jump, sprint and pause behaviour not yet tested. |
+| 2026-12-19 | Web, commit 6fbf951 / 938eb59 (earlier deployment) | Android phone, Brave | Landing page loads; game area stayed black | Fail. Fixed by disabling `cleanUrls` (relative asset paths were resolving to the site root). |
 
 ## Next action
 Open the project in the editor, run the automated test command, record the output, then work through the desktop checklist. Only after that, the Android checklist. Report results back so this file can be updated.
