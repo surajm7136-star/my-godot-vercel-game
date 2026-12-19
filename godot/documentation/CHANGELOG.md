@@ -5,6 +5,7 @@
 - Touch overlay is always visible (device detection was hiding it on the Web build).
 - The mouse is no longer captured on Web or touch devices (pointer-lock banner).
 - HUD shows the detected web, mobile and touch flags for diagnosis.
+- Touch overlay is laid out from the real viewport size (explicit positions, not anchors), with higher opacity and a visible label.
 
 ### Added
 - Godot 4.3 project `LAST FRONTIER: BATTLE ZONE`, Mobile renderer, 1280x720 canvas_items/expand stretch.

@@ -34,9 +34,9 @@ func _input(event: InputEvent) -> void:
 func _draw() -> void:
 	var centre := size * 0.5
 	var radius := minf(size.x, size.y) * 0.5
-	var fill := Color(1, 1, 1, 0.45) if is_held() else Color(1, 1, 1, 0.18)
+	var fill := Color(1, 1, 1, 0.6) if is_held() else Color(1, 1, 1, 0.35)
 	draw_circle(centre, radius, fill)
-	draw_arc(centre, radius, 0.0, TAU, 40, Color(1, 1, 1, 0.6), 3.0)
+	draw_arc(centre, radius, 0.0, TAU, 40, Color(1, 1, 1, 0.95), 4.0)
 	var font := get_theme_default_font()
 	var font_size := get_theme_default_font_size()
 	var text_pos := Vector2(0.0, centre.y + font_size * 0.35)

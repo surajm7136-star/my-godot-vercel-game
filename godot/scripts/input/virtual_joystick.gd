@@ -50,6 +50,6 @@ func _update(pos: Vector2) -> void:
 
 func _draw() -> void:
 	var centre := size * 0.5
-	draw_circle(centre, radius, Color(1, 1, 1, 0.15))
-	draw_arc(centre, radius, 0.0, TAU, 48, Color(1, 1, 1, 0.5), 3.0)
-	draw_circle(centre + _knob_offset, radius * 0.4, Color(1, 1, 1, 0.45))
+	draw_circle(centre, radius, Color(1, 1, 1, 0.35))
+	draw_arc(centre, radius, 0.0, TAU, 48, Color(1, 1, 1, 0.9), 4.0)
+	draw_circle(centre + _knob_offset, radius * 0.4, Color(1, 1, 1, 0.7))
