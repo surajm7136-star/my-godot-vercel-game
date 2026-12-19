@@ -28,12 +28,10 @@ Every feature below is marked **Untested** until someone records a result from t
 | Automated tests (`tests/test_runner.gd`) | Yes | No | No | n/a |
 
 ## Automated tests
-- Written: `tests/test_runner.gd`. Covers camera-relative direction, speed selection, joystick shaping, settings clamping, and two config checks.
-- **Run result:** Not run. Run with:
-  ```
-  godot --headless --path . --script res://tests/test_runner.gd
-  ```
-- Expected output ends with `RESULT: N passed, 0 failed`. Record the actual output here.
+- Written: `tests/test_runner.gd` (21 checks). Pure logic lives in `scripts/core/pure_math.gd`.
+- **Run result (CI, headless Godot 4.3, Linux runner):** pass. `RESULT: 21 passed, 0 failed, 21 of 21 expected checks ran`. Run `50490039815`, date 2026-12-19.
+- The runner fails if fewer than 21 checks run, and CI fails on any `SCRIPT ERROR` line.
+- Earlier run (before the fix in commit 12071e0) reported 8 passed with 13 checks silently skipped, because the player and joystick scripts failed to load. That run is not a valid pass.
 
 ## Manual checklist: desktop (Windows or Linux)
 Record Pass, Fail, or Not tested, with notes.
@@ -90,7 +88,6 @@ See `INPUT_SYSTEM.md` for input limitations. Other Stage 1 limitations:
 
 ## Next action
 Stage 1 is not closed yet. The roadmap's exit criteria need every item verified, including an Android APK, and these are still open:
-1. Automated tests: run `godot --headless --path . --script res://tests/test_runner.gd` and record the output.
-2. Desktop checklist: not run.
-3. Android APK: not built. The Web build was tested, not the APK export preset.
-4. Settings persistence: confirm that settings survive a page reload.
+1. Desktop checklist: not run.
+2. Android APK: not built. The Web build was tested, not the APK export preset.
+3. Settings persistence: confirm that settings survive a page reload.
