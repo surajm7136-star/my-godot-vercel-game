@@ -1,0 +1,81 @@
+# Project Status: Stage 1
+
+**Build state:** Source files written. **Not opened in the Godot editor. Not run. Not exported.**
+Every feature below is marked **Untested** until someone records a result from the checklists.
+
+## Feature status
+| Area | Implemented in code | Verified in editor | Verified on desktop | Verified on Android |
+|---|---|---|---|---|
+| Project config (`project.godot`) | Yes | No | No | No |
+| Mobile renderer, 1280x720 canvas_items/expand | Yes | No | No | No |
+| Input actions registered in code | Yes | No | No | No |
+| Third-person movement (walk/run/sprint) | Yes | No | No | No |
+| Jump, gravity, ground detection | Yes | No | No | No |
+| Camera-relative movement | Yes | No | No | No |
+| Smooth character rotation | Yes | No | No | No |
+| Camera follow, mouse orbit, wheel zoom | Yes | No | No | n/a |
+| Camera collision (SpringArm3D) | Yes | No | No | No |
+| Camera pinch zoom and touch orbit | Yes | No | n/a | No |
+| Virtual joystick | Yes | No | n/a | No |
+| Touch look area | Yes | No | n/a | No |
+| Jump, sprint, interact, pause buttons | Yes | No | n/a | No |
+| Settings menu (all options) | Yes | No | No | No |
+| Settings save/load (`user://settings.cfg`) | Yes | No | No | No |
+| Pause and resume | Yes | No | No | No |
+| HUD performance readout | Yes | No | No | No |
+| Test environment (ground, buildings, ramp, crates, lights, shadows) | Yes | No | No | No |
+| Android export preset | Yes (hand-written) | No | n/a | No |
+| Automated tests (`tests/test_runner.gd`) | Yes | No | No | n/a |
+
+## Automated tests
+- Written: `tests/test_runner.gd`. Covers camera-relative direction, speed selection, joystick shaping, settings clamping, and two config checks.
+- **Run result:** Not run. Run with:
+  ```
+  godot --headless --path . --script res://tests/test_runner.gd
+  ```
+- Expected output ends with `RESULT: N passed, 0 failed`. Record the actual output here.
+
+## Manual checklist: desktop (Windows or Linux)
+Record Pass, Fail, or Not tested, with notes.
+1. [ ] Project opens with no errors in the Output panel.
+2. [ ] Main scene `res://scenes/main.tscn` loads and the player spawns on the ground.
+3. [ ] WASD moves the player relative to the camera.
+4. [ ] Shift runs faster; walking with a light input is slower than running.
+5. [ ] Space jumps; the player lands on the ground and on the crates.
+6. [ ] Mouse orbits the camera when the cursor is captured (click the game first).
+7. [ ] Mouse wheel zooms in and out; the camera stops at walls.
+8. [ ] Pressing Esc opens the pause menu, and the game freezes.
+9. [ ] Resume returns to play. Settings opens and Back returns to the pause menu.
+10. [ ] Changing a setting takes effect immediately, and survives a restart.
+11. [ ] Camera sign conventions feel right (drag direction, invert Y). Note any reversal.
+12. [ ] Jump buffer feels right (press just before landing).
+13. [ ] The HUD shows FPS, frame time, draw calls, and state.
+
+## Manual checklist: Android device
+Record device model, Android version, and export date.
+1. [ ] Export preset validates in **Project > Export** with no red errors.
+2. [ ] APK exports to `build/`.
+3. [ ] APK installs and launches.
+4. [ ] Game runs in landscape and fills the screen; no letterboxing beyond the expected black bars.
+5. [ ] Left joystick moves the player; direction is correct relative to the camera.
+6. [ ] Right-side drag rotates the camera; buttons do not rotate it.
+7. [ ] Jump and sprint buttons work, including jump while dragging the camera (two fingers).
+8. [ ] Pinch zoom works.
+9. [ ] Pause button opens the pause menu; Resume works.
+10. [ ] Settings changes apply; sensitivity feels usable.
+11. [ ] Frame time and FPS on the HUD are recorded at rest and while running. Note the thermal state after 10 minutes.
+12. [ ] The app survives being backgrounded and returned to.
+13. [ ] Overlays are not hidden by the display cutout or navigation bar.
+
+## Known limitations
+See `INPUT_SYSTEM.md` for input limitations. Other Stage 1 limitations:
+- Placeholder capsule character, no animation.
+- Test level is primitive. Not representative of production performance.
+- No audio assets. Audio buses exist but play nothing.
+- No gamepad mapping.
+- Safe-area insets not applied.
+- Export preset was written by hand and must be validated in the editor.
+- Settings and graphics controls have not been measured for performance benefit.
+
+## Next action
+Open the project in the editor, run the automated test command, record the output, then work through the desktop checklist. Only after that, the Android checklist. Report results back so this file can be updated.

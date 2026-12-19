@@ -1,0 +1,37 @@
+; Engine configuration file.
+; Written by hand for Godot 4.3 (config_version 5). Godot may rewrite this file
+; when you open the project in your editor version. That is expected.
+config_version=5
+
+[application]
+
+config/name="LAST FRONTIER: BATTLE ZONE"
+config/description="Third-person open-world action prototype. Stage 1: technical foundation."
+config/version="0.1.0-stage1"
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.3", "Mobile")
+
+[autoload]
+
+GameSettings="*res://scripts/core/game_settings.gd"
+GameInput="*res://scripts/input/game_input.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/resizable=true
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=0
+
+[physics]
+
+common/physics_ticks_per_second=60
+common/max_physics_steps_per_frame=4
+
+[rendering]
+
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+textures/vram_compression/import_etc2_astc=true

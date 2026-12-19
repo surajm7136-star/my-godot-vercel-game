@@ -1,0 +1,18 @@
+# Changelog
+
+## 0.1.0-stage1 (unreleased, untested)
+### Added
+- Godot 4.3 project `LAST FRONTIER: BATTLE ZONE`, Mobile renderer, 1280x720 canvas_items/expand stretch.
+- Autoloads: `GameSettings` (persistent settings, graphics, audio buses), `GameInput` (input actions, touch state).
+- Third-person character controller (`PlayerController`): walk, run, sprint, jump, coyote time, jump buffer, gravity, camera-relative movement, smooth rotation.
+- Third-person camera rig (`ThirdPersonCamera`): follow, mouse and touch orbit, wheel and pinch zoom, SpringArm3D collision.
+- Touch overlay: virtual joystick, look area, jump, sprint, interact placeholder, pause.
+- Settings menu: graphics quality, shadow quality, resolution scale, camera and touch sensitivity, master volume, invert Y.
+- Pause menu and HUD with FPS, frame time, and draw calls.
+- Temporary primitive test level with spawn point.
+- Android export preset (hand-written, not yet validated in editor).
+- Automated headless tests for pure logic.
+- Documentation set.
+
+### Not yet verified
+Everything above. See `PROJECT_STATUS.md`.

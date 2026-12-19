@@ -1,0 +1,90 @@
+# Exports the Godot Web build and deploys it to Vercel.
+# Untested until the repository secrets below are set and a run succeeds.
+# Secrets required: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID.
+name: Export Godot Web build and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  GODOT_RELEASE: "4.3-stable"
+  GODOT_TEMPLATE_VERSION: "4.3.stable"
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Godot and export templates
+        run: |
+          set -euo pipefail
+          WORK="$RUNNER_TEMP/godot"
+          mkdir -p "$WORK" && cd "$WORK"
+          BASE="https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}"
+          curl -fsSLO "$BASE/Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+          curl -fsSLO "$BASE/Godot_v${GODOT_RELEASE}_export_templates.tpz"
+          unzip -q "Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+          sudo mv "Godot_v${GODOT_RELEASE}_linux.x86_64" /usr/local/bin/godot
+          sudo chmod +x /usr/local/bin/godot
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_VERSION}"
+          mkdir -p "$TEMPLATE_DIR"
+          unzip -q "Godot_v${GODOT_RELEASE}_export_templates.tpz" -d templates_tmp
+          mv templates_tmp/templates/* "$TEMPLATE_DIR/"
+          godot --version
+
+      - name: Import project resources
+        run: godot --headless --path godot --import || true
+
+      - name: Export Web build
+        run: |
+          set -euo pipefail
+          mkdir -p web/public/game
+          godot --headless --path godot --export-release "Web Stage 1"
+
+      - name: Verify export output
+        run: |
+          set -euo pipefail
+          test -f web/public/game/index.html
+          test -f web/public/game/index.pck
+          test -f web/public/game/index.wasm
+          ls -la web/public/game
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-build
+          path: web/public/game
+          retention-days: 7
+
+  deploy:
+    needs: export
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Download Web build
+        uses: actions/download-artifact@v4
+        with:
+          name: web-build
+          path: web/public/game
+
+      - name: Link Vercel project
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          mkdir -p web/.vercel
+          printf '{"orgId":"%s","projectId":"%s"}' "$VERCEL_ORG_ID" "$VERCEL_PROJECT_ID" > web/.vercel/project.json
+
+      - name: Deploy to Vercel (production)
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        working-directory: web
+        run: npx --yes vercel deploy --prod --yes --token "$VERCEL_TOKEN"

@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/camera/third_person_camera.gd" id="1_camera"]
+
+[node name="CameraRig" type="Node3D"]
+script = ExtResource("1_camera")
+
+[node name="SpringArm" type="SpringArm3D" parent="."]
+spring_length = 4.5
+margin = 0.2
+
+[node name="Camera" type="Camera3D" parent="SpringArm"]
+fov = 70.0
+near = 0.05
+far = 400.0
