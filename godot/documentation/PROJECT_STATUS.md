@@ -81,7 +81,7 @@ See `INPUT_SYSTEM.md` for input limitations. Other Stage 1 limitations:
 | Date | Build | Device / browser | What was checked | Result |
 |---|---|---|---|---|
 | 2026-12-19 | Web, commit 90fc5a6 (Vercel deployment `dpl_EXZ4GXDKjwhYoPm59dtpMoY1q5Li`) | Android phone, Brave | Landing page loads; game page at `/game/index.html` loads after `cleanUrls` was disabled; on-screen touch controls are visible | Pass for visibility only. Joystick, look, jump, sprint and pause behaviour not yet tested. |
-| 2026-12-19 | Web, commit 6fbf951 / 938eb59 (earlier deployment) | Android phone, Brave | Landing page loads; game area stayed black | Fail. Fixed by disabling `cleanUrls` (relative asset paths were resolving to the site root). |
+| 2026-12-19 | Web, commit 7845d86 (Vercel deployment `dpl_4AhMJGTV4eGGWSp1TveXd2ictMqP`) | Android phone, Brave | Landing page loads; game area stayed black | Fail. Fixed by disabling `cleanUrls` (relative asset paths were resolving to the site root). |
 
 ## Next action
 Open the project in the editor, run the automated test command, record the output, then work through the desktop checklist. Only after that, the Android checklist. Report results back so this file can be updated.
