@@ -14,6 +14,40 @@ env:
   GODOT_TEMPLATE_VERSION: "4.3.stable"
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Godot
+        run: |
+          set -euo pipefail
+          WORK="$RUNNER_TEMP/godot"
+          mkdir -p "$WORK" && cd "$WORK"
+          BASE="https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}"
+          curl -fsSLO "$BASE/Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+          unzip -q "Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+          sudo mv "Godot_v${GODOT_RELEASE}_linux.x86_64" /usr/local/bin/godot
+          sudo chmod +x /usr/local/bin/godot
+          godot --version
+
+      - name: Import project resources
+        run: godot --headless --path godot --import || true
+
+      - name: Run automated tests
+        run: |
+          set -o pipefail
+          godot --headless --path godot --script res://tests/test_runner.gd 2>&1 | tee test-output.txt
+
+      - name: Upload test output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-output
+          path: test-output.txt
+          retention-days: 14
+
   export:
     runs-on: ubuntu-latest
     steps:
