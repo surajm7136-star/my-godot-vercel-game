@@ -7,9 +7,12 @@ extends SceneTree
 ## These tests do NOT prove that the game runs on screen or on Android.
 ## Those are covered by the manual checklist in documentation/PROJECT_STATUS.md.
 
-const PlayerScript := preload("res://scripts/player/player_controller.gd")
-const JoystickScript := preload("res://scripts/input/virtual_joystick.gd")
+const PureScript := preload("res://scripts/core/pure_math.gd")
 const SettingsScript := preload("res://scripts/core/game_settings.gd")
+
+## Every _check() call below. If fewer run (for example because a script failed to load),
+## the run fails instead of passing silently.
+const EXPECTED_CHECKS := 21
 
 var _passes: int = 0
 var _failures: int = 0
@@ -21,8 +24,9 @@ func _init() -> void:
 	_test_joystick_shaping()
 	_test_settings_sanitising()
 	_test_project_gravity()
-	print("RESULT: %d passed, %d failed" % [_passes, _failures])
-	quit(1 if _failures > 0 else 0)
+	print("RESULT: %d passed, %d failed, %d of %d expected checks ran" % [_passes, _failures, _passes + _failures, EXPECTED_CHECKS])
+	var incomplete := _passes + _failures != EXPECTED_CHECKS
+	quit(1 if (_failures > 0 or incomplete) else 0)
 
 
 func _check(condition: bool, label: String) -> void:
@@ -40,33 +44,33 @@ func _near(a: float, b: float, eps: float = 0.001) -> bool:
 
 func _test_camera_relative_direction() -> void:
 	print("camera-relative movement")
-	var forward: Vector3 = PlayerScript.camera_relative_direction(Vector2(0, 1), 0.0)
+	var forward: Vector3 = PureScript.camera_relative_direction(Vector2(0, 1), 0.0)
 	_check(_near(forward.z, -1.0) and _near(forward.x, 0.0), "forward at yaw 0 points to -Z")
-	var right: Vector3 = PlayerScript.camera_relative_direction(Vector2(1, 0), 0.0)
+	var right: Vector3 = PureScript.camera_relative_direction(Vector2(1, 0), 0.0)
 	_check(_near(right.x, 1.0) and _near(right.z, 0.0), "right at yaw 0 points to +X")
-	var turned: Vector3 = PlayerScript.camera_relative_direction(Vector2(0, 1), PI * 0.5)
+	var turned: Vector3 = PureScript.camera_relative_direction(Vector2(0, 1), PI * 0.5)
 	_check(_near(turned.x, -1.0) and _near(turned.z, 0.0), "forward at yaw 90 deg points to -X")
-	var idle: Vector3 = PlayerScript.camera_relative_direction(Vector2.ZERO, 1.0)
+	var idle: Vector3 = PureScript.camera_relative_direction(Vector2.ZERO, 1.0)
 	_check(idle == Vector3.ZERO, "zero input gives zero direction")
-	var unit: Vector3 = PlayerScript.camera_relative_direction(Vector2(0.7, 0.7), 0.4)
+	var unit: Vector3 = PureScript.camera_relative_direction(Vector2(0.7, 0.7), 0.4)
 	_check(_near(unit.length(), 1.0), "diagonal input is normalised")
 
 
 func _test_speed_selection() -> void:
 	print("locomotion speed selection")
-	_check(PlayerScript.speed_for(0.0, false, 2.5, 5.5, 8.5) == 0.0, "no input means no speed")
-	_check(PlayerScript.speed_for(0.3, true, 2.5, 5.5, 8.5) == 2.5, "light stick walks even when sprinting")
-	_check(PlayerScript.speed_for(1.0, false, 2.5, 5.5, 8.5) == 5.5, "full stick runs")
-	_check(PlayerScript.speed_for(1.0, true, 2.5, 5.5, 8.5) == 8.5, "full stick plus sprint sprints")
+	_check(PureScript.speed_for(0.0, false, 2.5, 5.5, 8.5) == 0.0, "no input means no speed")
+	_check(PureScript.speed_for(0.3, true, 2.5, 5.5, 8.5) == 2.5, "light stick walks even when sprinting")
+	_check(PureScript.speed_for(1.0, false, 2.5, 5.5, 8.5) == 5.5, "full stick runs")
+	_check(PureScript.speed_for(1.0, true, 2.5, 5.5, 8.5) == 8.5, "full stick plus sprint sprints")
 
 
 func _test_joystick_shaping() -> void:
 	print("virtual joystick shaping")
-	_check(JoystickScript.shape_input(Vector2.ZERO, 90.0, 0.15) == Vector2.ZERO, "centre gives zero")
-	_check(JoystickScript.shape_input(Vector2(0, -5), 90.0, 0.15) == Vector2.ZERO, "inside deadzone gives zero")
-	var up: Vector2 = JoystickScript.shape_input(Vector2(0, -90), 90.0, 0.15)
+	_check(PureScript.shape_input(Vector2.ZERO, 90.0, 0.15) == Vector2.ZERO, "centre gives zero")
+	_check(PureScript.shape_input(Vector2(0, -5), 90.0, 0.15) == Vector2.ZERO, "inside deadzone gives zero")
+	var up: Vector2 = PureScript.shape_input(Vector2(0, -90), 90.0, 0.15)
 	_check(_near(up.y, 1.0) and _near(up.x, 0.0), "pushing screen-up gives +y (forward)")
-	var beyond: Vector2 = JoystickScript.shape_input(Vector2(0, -500), 90.0, 0.15)
+	var beyond: Vector2 = PureScript.shape_input(Vector2(0, -500), 90.0, 0.15)
 	_check(beyond.length() <= 1.0001, "drag beyond radius is clamped to length 1")
 
 

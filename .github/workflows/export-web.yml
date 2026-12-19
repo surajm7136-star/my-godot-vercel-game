@@ -39,6 +39,8 @@ jobs:
         run: |
           set -o pipefail
           godot --headless --path godot --script res://tests/test_runner.gd 2>&1 | tee test-output.txt
+          # A script that fails to compile prints SCRIPT ERROR but may not stop the run. Treat it as a failure.
+          if grep -q "SCRIPT ERROR" test-output.txt; then echo "Script errors found in test output"; exit 1; fi
 
       - name: Upload test output
         if: always()

@@ -15,19 +15,6 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-## Pure helper: converts a pixel offset from the centre into a stick vector.
-## Screen Y points down, so the output y is flipped: pushing up gives +y (forward).
-static func shape_input(offset: Vector2, radius_px: float, dead: float) -> Vector2:
-	if radius_px <= 0.0:
-		return Vector2.ZERO
-	var clamped := offset.limit_length(radius_px)
-	var magnitude := clamped.length() / radius_px
-	if magnitude <= dead:
-		return Vector2.ZERO
-	var scaled := clamped.normalized() * ((magnitude - dead) / (1.0 - dead))
-	return Vector2(scaled.x, -scaled.y)
-
-
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed and _finger == -1 and get_global_rect().has_point(event.position):
@@ -44,7 +31,7 @@ func _input(event: InputEvent) -> void:
 
 func _update(pos: Vector2) -> void:
 	_knob_offset = (pos - get_global_rect().get_center()).limit_length(radius)
-	GameInput.touch_move = shape_input(_knob_offset, radius, deadzone)
+	GameInput.touch_move = PureMath.shape_input(_knob_offset, radius, deadzone)
 	queue_redraw()
 
 

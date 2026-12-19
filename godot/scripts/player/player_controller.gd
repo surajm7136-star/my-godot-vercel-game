@@ -28,26 +28,6 @@ var _facing_yaw: float = 0.0
 var _state: StringName = &"idle"
 
 
-## Converts stick input into a world direction relative to the camera.
-## input.x = right, input.y = forward. Pure function, unit-tested in tests/.
-static func camera_relative_direction(input: Vector2, yaw: float) -> Vector3:
-	var forward := Vector3(-sin(yaw), 0.0, -cos(yaw))
-	var right := Vector3(cos(yaw), 0.0, -sin(yaw))
-	var dir := right * input.x + forward * input.y
-	if dir.length_squared() < 0.000001:
-		return Vector3.ZERO
-	return dir.normalized()
-
-
-## Maps stick magnitude and sprint state to a target ground speed.
-static func speed_for(magnitude: float, sprinting: bool, walk: float, run: float, sprint: float) -> float:
-	if magnitude < 0.05:
-		return 0.0
-	if magnitude < 0.5:
-		return walk
-	return sprint if sprinting else run
-
-
 func set_camera_rig(rig: ThirdPersonCamera) -> void:
 	camera_rig = rig
 
@@ -62,8 +42,8 @@ func _physics_process(delta: float) -> void:
 	var yaw: float = camera_rig.get_yaw() if camera_rig != null else 0.0
 	var sprinting := Input.is_action_pressed("sprint")
 
-	var target_speed := speed_for(magnitude, sprinting, walk_speed, run_speed, sprint_speed)
-	var target_velocity := camera_relative_direction(stick, yaw) * target_speed
+	var target_speed := PureMath.speed_for(magnitude, sprinting, walk_speed, run_speed, sprint_speed)
+	var target_velocity := PureMath.camera_relative_direction(stick, yaw) * target_speed
 
 	var grounded := is_on_floor()
 
