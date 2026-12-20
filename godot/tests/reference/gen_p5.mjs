@@ -14,9 +14,11 @@ const rngFirst = [];
 for (let i = 0; i < 20; i++) rngFirst.push(first());
 
 const city = generateCity(createRng(SEED));
+// The prototype spatial index stamps a "_q" query field onto each box. Strip it so only data is compared.
+const clean = (o) => { const { _q, ...rest } = o; return rest; };
 const nb = city.buildings.length;
-const solid = city.obstacleList.slice(nb, -4);
-const walls = city.obstacleList.slice(-4);
+const solid = city.obstacleList.slice(nb, -4).map(clean);
+const walls = city.obstacleList.slice(-4).map(clean);
 
 // generateCity does not return its reachable mask, so rebuild it the same way generate.js does.
 const navgrid = await import(proto + "/src/city/navgrid.js");
@@ -45,7 +47,7 @@ const out = {
   chunks,
   zones: layout.makeZones(),
   buildings: city.buildingSpecs,
-  building_boxes: city.buildings,
+  building_boxes: city.buildings.map(clean),
   props: city.props.map((p) => ({
     type: p.type, x: p.x, z: p.z, rot: p.rot, scale: p.scale,
     variant: p.variant ?? -1, length: p.length ?? 0,
