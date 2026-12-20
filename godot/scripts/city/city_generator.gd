@@ -54,7 +54,7 @@ static func generate(rng: SeededRng) -> Dictionary:
 	return {
 		"map": "city", "bound": CityLayout.BOUND,
 		"buildings": building_boxes, "building_specs": buildings,
-		"props": placed["props"], "solid": placed["solid"],
+		"props": placed["props"], "solid": placed["solid"], "walls": walls,
 		"obstacles": obstacles, "obstacle_list": obstacle_list,
 		"nav": nav, "reach": reach,
 		"enemy_spawns": enemy_spawns, "pickup_specs": pickup_specs, "player_spawns": player_spawns,
