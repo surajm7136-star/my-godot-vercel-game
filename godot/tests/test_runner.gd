@@ -12,15 +12,14 @@ const SettingsScript := preload("res://scripts/core/game_settings.gd")
 const HealthScript := preload("res://scripts/gameplay/health.gd")
 const WeaponScript := preload("res://scripts/gameplay/weapon.gd")
 const TuningScript := preload("res://scripts/gameplay/tuning.gd")
-## Preloading also makes CI compile these scripts, so a parse error fails the build.
+## Preloading makes CI compile a script, so a parse error fails the build.
+## Scripts that use the GameInput/GameSettings autoloads cannot compile in headless --script mode
+## (autoloads are not registered there), so they are verified in the Web build instead.
 const WeaponControllerScript := preload("res://scripts/weapons/weapon_controller.gd")
-const HudScript := preload("res://scripts/ui/hud.gd")
-const TouchControlsScript := preload("res://scripts/input/touch_controls.gd")
-const MainScript := preload("res://scripts/main.gd")
 
 ## Every _check() call below. If fewer run (for example because a script failed to load),
 ## the run fails instead of passing silently.
-const EXPECTED_CHECKS := 49
+const EXPECTED_CHECKS := 46
 
 var _passes: int = 0
 var _failures: int = 0
@@ -143,9 +142,6 @@ func _test_health() -> void:
 func _test_scripts_compile() -> void:
 	print("scripts compile")
 	_check(WeaponControllerScript != null, "weapon_controller.gd compiles")
-	_check(HudScript != null, "hud.gd compiles")
-	_check(TouchControlsScript != null, "touch_controls.gd compiles")
-	_check(MainScript != null, "main.gd compiles")
 
 
 func _test_tuning() -> void:
