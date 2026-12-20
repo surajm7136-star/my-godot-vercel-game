@@ -159,5 +159,5 @@ func _test_weapon() -> void:
 	WeaponScript.try_fire(w2, 0.0)
 	WeaponScript.start_reload(w2, 10.0)
 	WeaponScript.update(w2, 200.0)
-	_check(w2["ammo"] == 1 and w2["reserve"] == 0, "reload with short reserve only uses what is left")
+	_check(w2["ammo"] == 3 and w2["reserve"] == 0, "reload with short reserve fills from what is left")
 	_check(not WeaponScript.start_reload(w2, 300.0), "reload refused with no reserve left")
