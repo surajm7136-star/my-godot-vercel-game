@@ -12,10 +12,15 @@ const SettingsScript := preload("res://scripts/core/game_settings.gd")
 const HealthScript := preload("res://scripts/gameplay/health.gd")
 const WeaponScript := preload("res://scripts/gameplay/weapon.gd")
 const TuningScript := preload("res://scripts/gameplay/tuning.gd")
+## Preloading also makes CI compile these scripts, so a parse error fails the build.
+const WeaponControllerScript := preload("res://scripts/weapons/weapon_controller.gd")
+const HudScript := preload("res://scripts/ui/hud.gd")
+const TouchControlsScript := preload("res://scripts/input/touch_controls.gd")
+const MainScript := preload("res://scripts/main.gd")
 
 ## Every _check() call below. If fewer run (for example because a script failed to load),
 ## the run fails instead of passing silently.
-const EXPECTED_CHECKS := 45
+const EXPECTED_CHECKS := 49
 
 var _passes: int = 0
 var _failures: int = 0
@@ -29,6 +34,7 @@ func _init() -> void:
 	_test_health()
 	_test_weapon()
 	_test_tuning()
+	_test_scripts_compile()
 	_test_settings_sanitising()
 	_test_project_gravity()
 	print("RESULT: %d passed, %d failed, %d of %d expected checks ran" % [_passes, _failures, _passes + _failures, EXPECTED_CHECKS])
@@ -132,6 +138,14 @@ func _test_health() -> void:
 	HealthScript.apply_damage(h2, 50, 0.0, 0.0)
 	HealthScript.heal(h2, 80)
 	_check(h2["value"] == 100, "heal caps at max health")
+
+
+func _test_scripts_compile() -> void:
+	print("scripts compile")
+	_check(WeaponControllerScript != null, "weapon_controller.gd compiles")
+	_check(HudScript != null, "hud.gd compiles")
+	_check(TouchControlsScript != null, "touch_controls.gd compiles")
+	_check(MainScript != null, "main.gd compiles")
 
 
 func _test_tuning() -> void:

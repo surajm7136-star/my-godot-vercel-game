@@ -14,6 +14,8 @@ const KEY_BINDINGS := {
 	"jump": [KEY_SPACE],
 	"sprint": [KEY_SHIFT],
 	"interact": [KEY_E],
+	"fire": [KEY_F],
+	"reload": [KEY_R],
 	"pause": [KEY_ESCAPE],
 }
 

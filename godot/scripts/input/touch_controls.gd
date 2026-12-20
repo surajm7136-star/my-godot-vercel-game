@@ -15,6 +15,8 @@ var _jump: TouchButton
 var _sprint: TouchButton
 var _use: TouchButton
 var _pause: TouchButton
+var _fire: TouchButton
+var _reload: TouchButton
 var _label: Label
 
 
@@ -38,6 +40,8 @@ func _build() -> void:
 	_sprint = _make_button(&"sprint", "RUN")
 	_use = _make_button(&"interact", "USE")
 	_pause = _make_button(&"pause", "II")
+	_fire = _make_button(&"fire", "FIRE")
+	_reload = _make_button(&"reload", "R")
 
 	_label = Label.new()
 	_label.text = "touch controls: on"
@@ -69,6 +73,8 @@ func _layout() -> void:
 	_place(_sprint, Vector2(view.x - MARGIN - 140.0 - 20.0 - 110.0, view.y - MARGIN - 110.0), Vector2(110.0, 110.0))
 	_place(_use, Vector2(view.x - MARGIN - 90.0, view.y - MARGIN - 140.0 - 20.0 - 90.0), Vector2(90.0, 90.0))
 	_place(_pause, Vector2(view.x - MARGIN - 80.0, 20.0), Vector2(80.0, 80.0))
+	_place(_fire, Vector2(view.x - MARGIN - 140.0 - 20.0 - 110.0 - 20.0 - 130.0, view.y - MARGIN - 130.0), Vector2(130.0, 130.0))
+	_place(_reload, Vector2(view.x - MARGIN - 140.0 - 20.0 - 110.0 - 20.0 - 130.0, view.y - MARGIN - 270.0), Vector2(90.0, 90.0))
 	_label.position = Vector2(MARGIN, view.y - 34.0)
 
 

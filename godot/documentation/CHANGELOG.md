@@ -2,6 +2,7 @@
 
 ## 0.1.0-stage1 (unreleased, untested)
 ### Added
+- Weapon wired into the game: F or FIRE button fires a hitscan ray from the camera centre, R or R button reloads. Ammo and reserve show in the HUD. No enemies yet, so shots only count impacts.
 - Port milestone P1 from the Three.js prototype: health, weapon ammo and reload rules, and tuning constants, with headless tests. See `documentation/PORT_FROM_THREEJS.md`.
 
 ### Changed
