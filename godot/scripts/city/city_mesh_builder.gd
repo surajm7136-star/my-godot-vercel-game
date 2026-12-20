@@ -1,6 +1,7 @@
 extends RefCounted
 class_name CityMeshBuilder
-## Triangle soup builder ported from src/city/meshBuilder.js. Flat shaded: winding sets the normal.
+## Triangle soup builder ported from src/city/meshBuilder.js. Flat shaded. Normals follow the prototype; vertex order is
+## reversed for Godot's clockwise front faces.
 ## Output is plain arrays so a caller can turn them into an ArrayMesh with add_surface_from_arrays.
 
 var positions := PackedVector3Array()
@@ -17,7 +18,9 @@ func tri(a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
 	if n.length() < 1e-9:
 		return  # degenerate: skip
 	n = n.normalized()
-	for p in [a, b, c]:
+	# The prototype's winding is counter-clockwise from the normal side. Godot treats clockwise as front,
+	# so the vertices are emitted as a, c, b. The normal still comes from the original order.
+	for p in [a, c, b]:
 		positions.append(p)
 		normals.append(n)
 		colors.append(color)

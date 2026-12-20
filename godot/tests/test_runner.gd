@@ -25,7 +25,7 @@ const ReferenceP7 := preload("res://tests/reference/reference_p7.gd")
 
 ## Every _check() call below. If fewer run (for example because a script failed to load),
 ## the run fails instead of passing silently.
-const EXPECTED_CHECKS := 57
+const EXPECTED_CHECKS := 60
 
 var _passes: int = 0
 var _failures: int = 0
@@ -46,6 +46,7 @@ func _init() -> void:
 	_test_reference_p6()
 	_test_reference_p7()
 	_test_map_select_and_mesh()
+	_test_character_model()
 	_test_enemy_target()
 	_test_settings_sanitising()
 	_test_project_gravity()
@@ -213,6 +214,27 @@ func _test_map_select_and_mesh() -> void:
 	_check(mb.triangle_count() == 10, "a box with top and no bottom has 10 triangles")
 	mb.tri(Vector3.ZERO, Vector3(1, 0, 0), Vector3(2, 0, 0), Color(1, 1, 1))
 	_check(mb.triangle_count() == 10, "a degenerate (collinear) triangle is skipped")
+	var ground := CityMeshBuilder.new()
+	ground.floor_rect(0.0, 0.0, 2.0, 2.0, 0.0, Color(1, 1, 1))
+	var p0: Vector3 = ground.positions[0]
+	var p1: Vector3 = ground.positions[1]
+	var p2: Vector3 = ground.positions[2]
+	var emitted := (p1 - p0).cross(p2 - p0).normalized()
+	_check(emitted.dot(ground.normals[0]) < -0.99, "ground triangles are clockwise from above (Godot front face), normal still up")
+
+
+## The procedural character builds body parts, and bald has fewer parts than short hair.
+func _test_character_model() -> void:
+	print("procedural character model")
+	var model := CharacterModel.new()
+	model.apply(CharacterAppearance.default_appearance())
+	var with_hair := model.get_child_count()
+	_check(with_hair >= 30, "character model builds at least 30 body parts (%d)" % with_hair)
+	var bald := CharacterAppearance.default_appearance()
+	bald["hairStyle"] = "bald"
+	model.apply(bald)
+	_check(model.get_child_count() < with_hair, "bald character has fewer parts than a character with hair")
+	model.free()
 
 
 func _test_reference_p5() -> void:
