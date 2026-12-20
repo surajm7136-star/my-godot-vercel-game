@@ -20,10 +20,11 @@ const EnemyTargetScript := preload("res://scripts/npcs/enemy_target.gd")
 const ReferenceP3 := preload("res://tests/reference/reference_p3.gd")
 const ReferenceP4 := preload("res://tests/reference/reference_p4.gd")
 const ReferenceP5 := preload("res://tests/reference/reference_p5.gd")
+const ReferenceP6 := preload("res://tests/reference/reference_p6.gd")
 
 ## Every _check() call below. If fewer run (for example because a script failed to load),
 ## the run fails instead of passing silently.
-const EXPECTED_CHECKS := 50
+const EXPECTED_CHECKS := 57
 
 var _passes: int = 0
 var _failures: int = 0
@@ -41,6 +42,8 @@ func _init() -> void:
 	_test_reference_p3()
 	_test_reference_p4()
 	_test_reference_p5()
+	_test_reference_p6()
+	_test_map_select_and_mesh()
 	_test_enemy_target()
 	_test_settings_sanitising()
 	_test_project_gravity()
@@ -163,7 +166,7 @@ func _test_enemy_target() -> void:
 
 
 func _reference_total() -> int:
-	return ReferenceP3.checks().size() + ReferenceP4.checks().size() + ReferenceP5.checks().size()
+	return ReferenceP3.checks().size() + ReferenceP4.checks().size() + ReferenceP5.checks().size() + ReferenceP6.checks().size()
 
 
 ## Checks generated from the prototype's own JavaScript output (tests/reference/gen_p3.mjs).
@@ -181,6 +184,28 @@ func _test_reference_p4() -> void:
 
 
 ## City layout, planners, props, spatial index and generator vs prototype JavaScript (generated reference).
+## Ground and road rectangles vs prototype JavaScript (generated reference).
+func _test_reference_p6() -> void:
+	print("ground and road geometry vs prototype JavaScript (generated reference)")
+	for entry in ReferenceP6.checks():
+		_check(entry[0], entry[1])
+
+
+## Map selection (?map=city) and the triangle builder.
+func _test_map_select_and_mesh() -> void:
+	print("map selection and triangle builder")
+	_check(MapSelect.parse_query("?map=city") == "city", "?map=city selects the city")
+	_check(MapSelect.parse_query("") == MapSelect.TEST, "no query selects the test level")
+	_check(MapSelect.parse_query("?map=other&x=1") == MapSelect.TEST, "unknown map name falls back to the test level")
+	_check(MapSelect.parse_query("?x=1&map=city") == "city", "map parameter is found among other parameters")
+	_check(MapSelect.from_args(PackedStringArray(["--map=city"])) == "city", "--map=city on the command line selects the city")
+	var mb := CityMeshBuilder.new()
+	mb.box(0.0, 0.0, 0.0, 2.0, 3.0, 4.0, Color(1, 1, 1))
+	_check(mb.triangle_count() == 10, "a box with top and no bottom has 10 triangles")
+	mb.tri(Vector3.ZERO, Vector3(1, 0, 0), Vector3(2, 0, 0), Color(1, 1, 1))
+	_check(mb.triangle_count() == 10, "a degenerate (collinear) triangle is skipped")
+
+
 func _test_reference_p5() -> void:
 	print("city layout, buildings, props and generation vs prototype JavaScript (generated reference)")
 	for entry in ReferenceP5.checks():

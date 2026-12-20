@@ -15,6 +15,10 @@ var player_health: Dictionary = {}
 
 
 func _ready() -> void:
+	# ?map=city (web) or --map=city (desktop) opens the city view instead. Default is the Stage 1 test level.
+	if MapSelect.requested_map() == MapSelect.CITY:
+		get_tree().change_scene_to_file.call_deferred("res://scenes/city_view.tscn")
+		return
 	player_health = GameHealth.create(Tuning.PLAYER_MAX_HEALTH)
 	player.global_position = level.get_spawn_position()
 	player.set_camera_rig(camera_rig)

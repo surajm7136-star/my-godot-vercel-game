@@ -26,6 +26,9 @@ Every feature below is marked **Untested** until someone records a result from t
 | Test environment (ground, buildings, ramp, crates, lights, shadows) | Yes | No | No | No |
 | Android export preset | Yes (hand-written) | No | n/a | No |
 | Automated tests (`tests/test_runner.gd`) | Yes | No | No | n/a |
+| City data: layout, building and prop planners, spatial index, generator (P5) | Yes | No | No | No (headless only; checked against prototype JavaScript) |
+| City ground and road rectangles, triangle mesh (P6) | Yes | No | No | No (headless only; checked against prototype JavaScript) |
+| City view with placeholder boxes and collision (`?map=city`, P6) | Yes (placeholder) | No | No | Not tested. Needs a phone test at `/game/index.html?map=city` |
 
 ## Automated tests
 - Written: `tests/test_runner.gd` (21 checks). Pure logic lives in `scripts/core/pure_math.gd`.
