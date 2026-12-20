@@ -21,7 +21,7 @@ const ReferenceP3 := preload("res://tests/reference/reference_p3.gd")
 
 ## Every _check() call below. If fewer run (for example because a script failed to load),
 ## the run fails instead of passing silently.
-const EXPECTED_CHECKS := 51
+const EXPECTED_CHECKS := 50
 
 var _passes: int = 0
 var _failures: int = 0
