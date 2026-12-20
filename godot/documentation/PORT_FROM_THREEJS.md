@@ -18,6 +18,11 @@ The Three.js + Vite prototype (`last-frontier-battle-zone-0.6.0-dev.zip`) is the
 | P6 | City rendering in Godot | `src/render/*` | Not started |
 | P7 | Character appearance schema | `src/character/*` | Not started |
 
+## How reference tests are made
+Ported pure rules are checked against the prototype's own JavaScript output, not only against hand-written values.
+1. `node godot/tests/reference/gen_p3.mjs <prototype-root> > ref.json` runs the prototype's collision and movement code and writes its outputs.
+2. The matching `reference_p3.gd` was produced from that JSON by a short Python conversion. Keep the JSON and conversion in step if the prototype changes.
+
 ## Not ported
 - Three.js rendering, the asset manifest and loader, the test stubs, and the Vite build.
 - Multiplayer. The prototype's own rules say a separate authoritative server comes later.

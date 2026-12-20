@@ -17,10 +17,11 @@ const TuningScript := preload("res://scripts/gameplay/tuning.gd")
 ## (autoloads are not registered there), so they are verified in the Web build instead.
 const WeaponControllerScript := preload("res://scripts/weapons/weapon_controller.gd")
 const EnemyTargetScript := preload("res://scripts/npcs/enemy_target.gd")
+const ReferenceP3 := preload("res://tests/reference/reference_p3.gd")
 
 ## Every _check() call below. If fewer run (for example because a script failed to load),
 ## the run fails instead of passing silently.
-const EXPECTED_CHECKS := 50
+const EXPECTED_CHECKS := 51
 
 var _passes: int = 0
 var _failures: int = 0
@@ -35,11 +36,12 @@ func _init() -> void:
 	_test_weapon()
 	_test_tuning()
 	_test_scripts_compile()
+	_test_reference_p3()
 	_test_enemy_target()
 	_test_settings_sanitising()
 	_test_project_gravity()
-	print("RESULT: %d passed, %d failed, %d of %d expected checks ran" % [_passes, _failures, _passes + _failures, EXPECTED_CHECKS])
-	var incomplete := _passes + _failures != EXPECTED_CHECKS
+	print("RESULT: %d passed, %d failed, %d of %d expected checks ran" % [_passes, _failures, _passes + _failures, EXPECTED_CHECKS + ReferenceP3.checks().size()])
+	var incomplete := _passes + _failures != EXPECTED_CHECKS + ReferenceP3.checks().size()
 	quit(1 if (_failures > 0 or incomplete) else 0)
 
 
@@ -154,6 +156,13 @@ func _test_enemy_target() -> void:
 	_check(e.take_hit(35) == "ignored", "shots on a dead enemy are ignored")
 	_check(e.health["value"] == 0, "dead enemy health stays at zero")
 	e.free()
+
+
+## Checks generated from the prototype's own JavaScript output (tests/reference/gen_p3.mjs).
+func _test_reference_p3() -> void:
+	print("collision and movement vs prototype JavaScript (generated reference)")
+	for entry in ReferenceP3.checks():
+		_check(entry[0], entry[1])
 
 
 func _test_tuning() -> void:
