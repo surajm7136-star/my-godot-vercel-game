@@ -9,10 +9,13 @@ extends SceneTree
 
 const PureScript := preload("res://scripts/core/pure_math.gd")
 const SettingsScript := preload("res://scripts/core/game_settings.gd")
+const HealthScript := preload("res://scripts/gameplay/health.gd")
+const WeaponScript := preload("res://scripts/gameplay/weapon.gd")
+const TuningScript := preload("res://scripts/gameplay/tuning.gd")
 
 ## Every _check() call below. If fewer run (for example because a script failed to load),
 ## the run fails instead of passing silently.
-const EXPECTED_CHECKS := 25
+const EXPECTED_CHECKS := 45
 
 var _passes: int = 0
 var _failures: int = 0
@@ -23,6 +26,9 @@ func _init() -> void:
 	_test_speed_selection()
 	_test_joystick_shaping()
 	_test_joystick_directions()
+	_test_health()
+	_test_weapon()
+	_test_tuning()
 	_test_settings_sanitising()
 	_test_project_gravity()
 	print("RESULT: %d passed, %d failed, %d of %d expected checks ran" % [_passes, _failures, _passes + _failures, EXPECTED_CHECKS])
@@ -109,3 +115,49 @@ func _test_joystick_directions() -> void:
 	var diag_dir: Vector3 = PureScript.camera_relative_direction(
 		PureScript.shape_input(Vector2(63.64, -63.64), 90.0, 0.15), 0.0)
 	_check(diag_dir.x > 0.6 and diag_dir.z < -0.6, "push up-right moves forward-right")
+
+
+func _test_health() -> void:
+	print("health (ported from prototype)")
+	var h: Dictionary = HealthScript.create(100)
+	var r1: Dictionary = HealthScript.apply_damage(h, 30, 1000.0, 500.0)
+	_check(r1["applied"] and h["value"] == 70, "damage reduces health")
+	var r2: Dictionary = HealthScript.apply_damage(h, 30, 1200.0, 500.0)
+	_check(not r2["applied"] and h["value"] == 70, "damage inside invulnerability window is ignored")
+	var r3: Dictionary = HealthScript.apply_damage(h, 200, 2000.0, 500.0)
+	_check(r3["applied"] and r3["dead"] and h["value"] == 0, "lethal damage kills and clamps to zero")
+	var r4: Dictionary = HealthScript.apply_damage(h, 10, 9000.0, 500.0)
+	_check(not r4["applied"] and r4["dead"], "dead player takes no further damage")
+	var h2: Dictionary = HealthScript.create(100)
+	HealthScript.apply_damage(h2, 50, 0.0, 0.0)
+	HealthScript.heal(h2, 80)
+	_check(h2["value"] == 100, "heal caps at max health")
+
+
+func _test_tuning() -> void:
+	print("tuning matches prototype config")
+	_check(TuningScript.WEAPON_MAG_SIZE == 12 and TuningScript.WEAPON_START_RESERVE == 60, "weapon mag and reserve match src/config.js")
+	_check(TuningScript.WEAPON_FIRE_INTERVAL_MS == 190 and TuningScript.WEAPON_RELOAD_MS == 1150, "weapon timings match src/config.js")
+	_check(TuningScript.PLAYER_MAX_HEALTH == 100 and TuningScript.ENEMY_HEALTH == 60, "player and enemy health match src/config.js")
+
+
+func _test_weapon() -> void:
+	print("weapon (ported from prototype)")
+	var cfg := {"mag_size": 3, "start_reserve": 4, "fire_interval_ms": 190, "reload_ms": 1000}
+	var w: Dictionary = WeaponScript.create(cfg)
+	_check(WeaponScript.try_fire(w, 0.0) == "fired" and w["ammo"] == 2, "first shot fires and uses one round")
+	_check(WeaponScript.try_fire(w, 100.0) == "cooldown", "shot inside fire interval is blocked")
+	_check(WeaponScript.try_fire(w, 300.0) == "fired", "shot after fire interval fires")
+	_check(WeaponScript.try_fire(w, 600.0) == "fired" and w["ammo"] == 0, "magazine empties to zero")
+	_check(WeaponScript.try_fire(w, 900.0) == "empty", "empty magazine reports empty")
+	_check(WeaponScript.start_reload(w, 1000.0), "reload starts when magazine is not full")
+	_check(WeaponScript.try_fire(w, 1100.0) == "reloading", "cannot fire while reloading")
+	_check(WeaponScript.update(w, 1500.0) == "" and w["reserve"] == 4, "reload not finished before its time")
+	_check(WeaponScript.update(w, 2000.0) == "reloaded" and w["ammo"] == 3 and w["reserve"] == 1, "reload fills magazine from reserve")
+	_check(not WeaponScript.start_reload(w, 2100.0), "reload refused when magazine is full")
+	var w2: Dictionary = WeaponScript.create({"mag_size": 3, "start_reserve": 1, "fire_interval_ms": 0, "reload_ms": 100})
+	WeaponScript.try_fire(w2, 0.0)
+	WeaponScript.start_reload(w2, 10.0)
+	WeaponScript.update(w2, 200.0)
+	_check(w2["ammo"] == 1 and w2["reserve"] == 0, "reload with short reserve only uses what is left")
+	_check(not WeaponScript.start_reload(w2, 300.0), "reload refused with no reserve left")

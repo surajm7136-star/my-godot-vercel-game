@@ -1,6 +1,9 @@
 # Changelog
 
 ## 0.1.0-stage1 (unreleased, untested)
+### Added
+- Port milestone P1 from the Three.js prototype: health, weapon ammo and reload rules, and tuning constants, with headless tests. See `documentation/PORT_FROM_THREEJS.md`.
+
 ### Changed
 - Added headless tests for joystick direction (down, left, right, up-right diagonal) through the full input-to-world chain. Joystick mapping was already correct in code; tests now prove it in CI.
 - Touch overlay is always visible (device detection was hiding it on the Web build).

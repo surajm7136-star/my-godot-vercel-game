@@ -1,0 +1,23 @@
+# Port from the Three.js prototype (0.6.0-dev)
+
+The Three.js + Vite prototype (`last-frontier-battle-zone-0.6.0-dev.zip`) is the reference for gameplay rules, city layout and character schema. The Godot project is the target. Rendering is rebuilt in Godot; no Three.js code is copied.
+
+## Rules
+- Port pure rules first, with headless tests in `godot/tests/test_runner.gd`.
+- Keep the numbers from the prototype's `src/config.js` in `scripts/gameplay/tuning.gd` and check them in tests.
+- Stage 1 (the touch/camera/pause build) stays open until its own checks are done. Porting does not change the Stage 1 scenes.
+
+## Milestones
+| # | Scope | Source in prototype | Status |
+|---|---|---|---|
+| P1 | Health, weapon ammo/reload/cooldown, tuning constants | `src/game/health.js`, `weapon.js`, `src/config.js` | Written. Tests in CI, result pending. |
+| P2 | Hitscan resolution and enemy hit state | `src/game/combat.js`, `collision.js` | Not started |
+| P3 | Movement rules and collision | `src/game/movement.js`, `collision.js` | Not started |
+| P4 | Enemy AI (pathing, aggro, attack) | `src/game/enemyAI.js` | Not started |
+| P5 | City layout and building data | `src/game/world.js`, `src/city/*` | Not started |
+| P6 | City rendering in Godot | `src/render/*` | Not started |
+| P7 | Character appearance schema | `src/character/*` | Not started |
+
+## Not ported
+- Three.js rendering, the asset manifest and loader, the test stubs, and the Vite build.
+- Multiplayer. The prototype's own rules say a separate authoritative server comes later.
