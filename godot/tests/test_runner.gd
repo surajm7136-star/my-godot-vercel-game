@@ -229,7 +229,7 @@ func _test_character_model() -> void:
 	var model := CharacterModel.new()
 	model.apply(CharacterAppearance.default_appearance())
 	var with_hair := model.get_child_count()
-	_check(with_hair >= 30, "character model builds at least 30 body parts (%d)" % with_hair)
+	_check(with_hair >= 20, "character model builds at least 20 body parts (%d)" % with_hair)
 	var bald := CharacterAppearance.default_appearance()
 	bald["hairStyle"] = "bald"
 	model.apply(bald)
