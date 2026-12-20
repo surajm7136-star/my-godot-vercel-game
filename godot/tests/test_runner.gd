@@ -12,7 +12,7 @@ const SettingsScript := preload("res://scripts/core/game_settings.gd")
 
 ## Every _check() call below. If fewer run (for example because a script failed to load),
 ## the run fails instead of passing silently.
-const EXPECTED_CHECKS := 21
+const EXPECTED_CHECKS := 25
 
 var _passes: int = 0
 var _failures: int = 0
@@ -22,6 +22,7 @@ func _init() -> void:
 	_test_camera_relative_direction()
 	_test_speed_selection()
 	_test_joystick_shaping()
+	_test_joystick_directions()
 	_test_settings_sanitising()
 	_test_project_gravity()
 	print("RESULT: %d passed, %d failed, %d of %d expected checks ran" % [_passes, _failures, _passes + _failures, EXPECTED_CHECKS])
@@ -90,3 +91,21 @@ func _test_project_gravity() -> void:
 	_check(gravity > 0.0, "default 3D gravity is configured")
 	var main_scene: String = ProjectSettings.get_setting("application/run/main_scene", "")
 	_check(main_scene == "res://scenes/main.tscn", "main scene is res://scenes/main.tscn")
+
+
+## Full chain used by the game: joystick pixel offset -> stick vector -> camera-relative
+## world direction at yaw 0 (camera looking down -Z). Screen up must mean world -Z (forward).
+func _test_joystick_directions() -> void:
+	print("joystick direction chain (yaw 0)")
+	var down_dir: Vector3 = PureScript.camera_relative_direction(
+		PureScript.shape_input(Vector2(0, 90), 90.0, 0.15), 0.0)
+	_check(_near(down_dir.z, 1.0) and _near(down_dir.x, 0.0), "push down moves backward (+Z)")
+	var left_dir: Vector3 = PureScript.camera_relative_direction(
+		PureScript.shape_input(Vector2(-90, 0), 90.0, 0.15), 0.0)
+	_check(_near(left_dir.x, -1.0) and _near(left_dir.z, 0.0), "push left moves left (-X)")
+	var right_dir: Vector3 = PureScript.camera_relative_direction(
+		PureScript.shape_input(Vector2(90, 0), 90.0, 0.15), 0.0)
+	_check(_near(right_dir.x, 1.0) and _near(right_dir.z, 0.0), "push right moves right (+X)")
+	var diag_dir: Vector3 = PureScript.camera_relative_direction(
+		PureScript.shape_input(Vector2(63.64, -63.64), 90.0, 0.15), 0.0)
+	_check(diag_dir.x > 0.6 and diag_dir.z < -0.6, "push up-right moves forward-right")
