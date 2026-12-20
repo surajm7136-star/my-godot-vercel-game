@@ -7,6 +7,9 @@ extends Node3D
 @onready var camera_rig: ThirdPersonCamera = $CameraRig
 @onready var ui: GameUI = $UI
 
+## Placeholder enemy positions in front of the spawn point (P2). Not final placement.
+const ENEMY_SPAWNS: Array[Vector3] = [Vector3(0, 0, -8), Vector3(4, 0, -12), Vector3(-4, 0, -12)]
+
 
 func _ready() -> void:
 	player.global_position = level.get_spawn_position()
@@ -18,5 +21,10 @@ func _ready() -> void:
 	add_child(weapon)
 	weapon.setup(camera_rig.camera, player)
 	weapon.ammo_changed.connect(ui.hud.set_ammo)
+	for spawn in ENEMY_SPAWNS:
+		var enemy := EnemyTarget.new()
+		enemy.position = spawn
+		add_child(enemy)
+		weapon.track_enemy(enemy)
 	if GameInput.should_capture_mouse():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

@@ -16,10 +16,11 @@ const TuningScript := preload("res://scripts/gameplay/tuning.gd")
 ## Scripts that use the GameInput/GameSettings autoloads cannot compile in headless --script mode
 ## (autoloads are not registered there), so they are verified in the Web build instead.
 const WeaponControllerScript := preload("res://scripts/weapons/weapon_controller.gd")
+const EnemyTargetScript := preload("res://scripts/npcs/enemy_target.gd")
 
 ## Every _check() call below. If fewer run (for example because a script failed to load),
 ## the run fails instead of passing silently.
-const EXPECTED_CHECKS := 46
+const EXPECTED_CHECKS := 50
 
 var _passes: int = 0
 var _failures: int = 0
@@ -34,6 +35,7 @@ func _init() -> void:
 	_test_weapon()
 	_test_tuning()
 	_test_scripts_compile()
+	_test_enemy_target()
 	_test_settings_sanitising()
 	_test_project_gravity()
 	print("RESULT: %d passed, %d failed, %d of %d expected checks ran" % [_passes, _failures, _passes + _failures, EXPECTED_CHECKS])
@@ -142,6 +144,16 @@ func _test_health() -> void:
 func _test_scripts_compile() -> void:
 	print("scripts compile")
 	_check(WeaponControllerScript != null, "weapon_controller.gd compiles")
+
+
+func _test_enemy_target() -> void:
+	print("enemy target (P2 placeholder)")
+	var e = EnemyTargetScript.new()
+	_check(e.take_hit(35) == "hit" and e.alive, "first weapon hit damages enemy and keeps it alive")
+	_check(e.take_hit(35) == "killed" and not e.alive, "second hit kills enemy")
+	_check(e.take_hit(35) == "ignored", "shots on a dead enemy are ignored")
+	_check(e.health["value"] == 0, "dead enemy health stays at zero")
+	e.free()
 
 
 func _test_tuning() -> void:

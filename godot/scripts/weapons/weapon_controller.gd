@@ -1,13 +1,14 @@
 extends Node
 class_name WeaponController
 ## Connects the ported weapon rules (scripts/gameplay/weapon.gd) to the game.
-## F or the FIRE button fires; R or the RELOAD button reloads.
+## F or the FIRE button fires; R or the R button reloads.
 ## A shot is a hitscan ray from the camera centre, excluding the player.
-## There are no enemies yet, so a shot only counts as an impact on whatever it hits.
+## The nearest collider decides the result: an EnemyTarget takes damage, anything else is an impact.
 
 signal ammo_changed(text: String)
 
 var impacts: int = 0
+var kills: int = 0
 
 var _weapon: Dictionary = {}
 var _camera: Camera3D = null
@@ -25,6 +26,15 @@ func setup(camera: Camera3D, player: CollisionObject3D) -> void:
 		"reload_ms": Tuning.WEAPON_RELOAD_MS,
 	})
 	_publish()
+
+
+## Registers an enemy so its death is counted.
+func track_enemy(enemy: EnemyTarget) -> void:
+	enemy.died.connect(_on_enemy_died)
+
+
+func _on_enemy_died(_enemy: EnemyTarget) -> void:
+	kills += 1
 
 
 func _physics_process(_delta: float) -> void:
@@ -54,7 +64,12 @@ func _shoot() -> void:
 	if _player != null:
 		query.exclude = [_player.get_rid()]
 	var hit := space.intersect_ray(query)
-	if not hit.is_empty():
+	if hit.is_empty():
+		return
+	var collider = hit.get("collider")
+	if collider is EnemyTarget:
+		collider.take_hit(Tuning.WEAPON_DAMAGE)
+	else:
 		impacts += 1
 
 
@@ -64,7 +79,7 @@ func _publish() -> void:
 	var status := _status
 	if _weapon["reloading"]:
 		status = "RELOADING"
-	ammo_changed.emit("AMMO %d / %d%s   impacts %d" % [
+	ammo_changed.emit("AMMO %d / %d%s   impacts %d   kills %d" % [
 		_weapon["ammo"], _weapon["reserve"],
-		("   " + status) if status != "" else "", impacts,
+		("   " + status) if status != "" else "", impacts, kills,
 	])

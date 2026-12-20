@@ -11,7 +11,7 @@ The Three.js + Vite prototype (`last-frontier-battle-zone-0.6.0-dev.zip`) is the
 | # | Scope | Source in prototype | Status |
 |---|---|---|---|
 | P1 | Health, weapon ammo/reload/cooldown, tuning constants | `src/game/health.js`, `weapon.js`, `src/config.js` | Wired to the game (F/R keys, FIRE/R buttons, ammo HUD). Tested headless in CI; the scene wiring is not yet tested on a phone. Earlier: 45 of 45 checks pass (run 50644325794). Not yet played in a browser. |
-| P2 | Hitscan resolution and enemy hit state | `src/game/combat.js`, `collision.js` | Not started |
+| P2 | Hitscan resolution and enemy hit state | `src/game/combat.js`, `collision.js` | Written: placeholder enemies take weapon damage and die; kills in HUD. Headless tests added; not yet tested on a phone. |
 | P3 | Movement rules and collision | `src/game/movement.js`, `collision.js` | Not started |
 | P4 | Enemy AI (pathing, aggro, attack) | `src/game/enemyAI.js` | Not started |
 | P5 | City layout and building data | `src/game/world.js`, `src/city/*` | Not started |
