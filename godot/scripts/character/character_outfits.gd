@@ -16,7 +16,7 @@ static func extract(appearance: Dictionary) -> Dictionary:
 
 ## A new valid appearance with the outfit's clothing applied. Body, face and hair are untouched.
 static func apply(appearance: Dictionary, outfit: Dictionary) -> Dictionary:
-	var next := appearance.duplicate()
+	var next: Dictionary = appearance.duplicate()
 	for k in outfit_keys():
 		if outfit.has(k):
 			next[k] = outfit[k]

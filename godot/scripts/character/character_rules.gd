@@ -47,21 +47,21 @@ static func legs_of(a: Dictionary) -> String:
 ## Skeleton-compatible dimensions in metres. Segment lengths are renormalised to sum to the character's height.
 static func compute_body(a: Dictionary) -> Dictionary:
 	var bt: Dictionary = _BODY_TYPES[a["bodyType"]]
-	var h := 1.78 * a["height"]
-	var raw_leg := 0.88 * a["legLength"]
-	var raw_torso := 0.58
-	var raw_neck := 0.08
-	var raw_head := 0.23
-	var s := h / (raw_leg + raw_torso + raw_neck + raw_head)
-	var leg := raw_leg * s
+	var h: float = 1.78 * a["height"]
+	var raw_leg: float = 0.88 * a["legLength"]
+	var raw_torso: float = 0.58
+	var raw_neck: float = 0.08
+	var raw_head: float = 0.23
+	var s: float = h / (raw_leg + raw_torso + raw_neck + raw_head)
+	var leg: float = raw_leg * s
 	var arm: float = a["armLength"] * s
 	var m: float = a["muscle"]
-	var arm_r := 0.04 * bt["limb"] * (1.0 + 0.3 * m) * s
-	var chest_half_w := 0.165 * a["chest"] * bt["chest"] * (1.0 + 0.1 * m) * s
+	var arm_r: float = 0.04 * bt["limb"] * (1.0 + 0.3 * m) * s
+	var chest_half_w: float = 0.165 * a["chest"] * bt["chest"] * (1.0 + 0.1 * m) * s
 	# Independent sliders must never produce an impossible skeleton: shoulders stay wide enough for the arms to clear
 	# the chest, and the waist never grows beyond a plausible ratio of the chest.
-	var shoulder_half := maxf(0.23 * a["shoulderWidth"] * bt["shoulder"] * s, chest_half_w + arm_r * 0.6)
-	var waist_half_w := minf(0.135 * a["waist"] * bt["waist"] * s, chest_half_w * 1.3)
+	var shoulder_half: float = maxf(0.23 * a["shoulderWidth"] * bt["shoulder"] * s, chest_half_w + arm_r * 0.6)
+	var waist_half_w: float = minf(0.135 * a["waist"] * bt["waist"] * s, chest_half_w * 1.3)
 	return {
 		"height": h,
 		"legLen": leg, "thighLen": leg * 0.5, "shinLen": leg * 0.45, "footH": leg * 0.05,

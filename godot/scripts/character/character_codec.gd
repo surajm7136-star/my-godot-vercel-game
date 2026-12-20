@@ -28,22 +28,23 @@ static func encode(appearance: Dictionary) -> String:
 
 ## Strict, server-safe decode. Returns {ok: true, appearance} or {ok: false, error}.
 static func decode(text) -> Dictionary:
-	if not text is String or text.length() != encoded_length():
+	if not text is String or (text as String).length() != encoded_length():
 		return {"ok": false, "error": "bad format"}
+	var s: String = text
 	var hex_check := RegEx.create_from_string("^[0-9a-f]+$")
-	if hex_check.search(text) == null:
+	if hex_check.search(s) == null:
 		return {"ok": false, "error": "bad format"}
-	if text.substr(0, 2).hex_to_int() != CharacterSchema.APPEARANCE_VERSION:
+	if s.substr(0, 2).hex_to_int() != CharacterSchema.APPEARANCE_VERSION:
 		return {"ok": false, "error": "unsupported version"}
 	var i := 2
 	var out := {}
 	for f in CharacterSchema.fields():
 		var key: String = f["key"]
 		if f["type"] == "color":
-			out[key] = text.substr(i, 6).hex_to_int()
+			out[key] = s.substr(i, 6).hex_to_int()
 			i += 6
 			continue
-		var byte := text.substr(i, 2).hex_to_int()
+		var byte: int = s.substr(i, 2).hex_to_int()
 		i += 2
 		if f["type"] == "range":
 			out[key] = f["min"] + (float(byte) / 255.0) * (f["max"] - f["min"])
