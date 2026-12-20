@@ -2,6 +2,7 @@
 
 ## 0.1.0-stage1 (unreleased, untested)
 ### Added
+- P4: enemies chase the player through an A* navigation grid built from the test level, and hit for 9 on a 1.1 s cooldown. Player health (100) shows in the HUD; dying respawns the player (placeholder rule).
 - P2: placeholder enemies (red capsules, not final models) take weapon damage and die; kills counted in the HUD. Enemies have no AI yet.
 - Weapon wired into the game: F or FIRE button fires a hitscan ray from the camera centre, R or R button reloads. Ammo and reserve show in the HUD. No enemies yet, so shots only count impacts.
 - Port milestone P1 from the Three.js prototype: health, weapon ammo and reload rules, and tuning constants, with headless tests. See `documentation/PORT_FROM_THREEJS.md`.

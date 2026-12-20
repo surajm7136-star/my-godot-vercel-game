@@ -12,8 +12,8 @@ The Three.js + Vite prototype (`last-frontier-battle-zone-0.6.0-dev.zip`) is the
 |---|---|---|---|
 | P1 | Health, weapon ammo/reload/cooldown, tuning constants | `src/game/health.js`, `weapon.js`, `src/config.js` | Wired to the game (F/R keys, FIRE/R buttons, ammo HUD). Tested headless in CI; the scene wiring is not yet tested on a phone. Earlier: 45 of 45 checks pass (run 50644325794). Not yet played in a browser. |
 | P2 | Hitscan resolution and enemy hit state | `src/game/combat.js`, `collision.js` | Written: placeholder enemies take weapon damage and die; kills in HUD. Headless tests added; not yet tested on a phone. |
-| P3 | Movement rules and collision | `src/game/movement.js`, `collision.js` | Not started |
-| P4 | Enemy AI (pathing, aggro, attack) | `src/game/enemyAI.js` | Not started |
+| P3 | Movement rules and collision | `src/game/movement.js`, `collision.js` | Ported. 70 reference checks match the prototype's JavaScript output (CI run 877414a). Not yet wired to the player controller. |
+| P4 | Enemy AI (pathing, aggro, attack) | `src/game/enemyAI.js`, `src/city/navgrid.js` | Ported and wired. Enemies chase through the nav grid built from the test level and damage the player on a cooldown. 55 reference checks match the JavaScript (CI d2383dc). Not yet tested on a phone. |
 | P5 | City layout and building data | `src/game/world.js`, `src/city/*` | Not started |
 | P6 | City rendering in Godot | `src/render/*` | Not started |
 | P7 | Character appearance schema | `src/character/*` | Not started |

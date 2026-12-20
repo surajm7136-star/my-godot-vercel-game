@@ -1,11 +1,11 @@
 extends StaticBody3D
 class_name EnemyTarget
-## P2 placeholder enemy: a stationary red capsule that takes weapon damage and dies.
-## It has no AI yet (P4). It is not a final character model.
-## Health comes from the ported GameHealth rules. Shots that hit a wall never reach it,
-## because the physics ray returns the nearest collider.
+## Enemy agent. Movement and attacks come from the ported AI (scripts/ai/enemy_ai.gd):
+## it chases the player through the navigation grid and hits on a cooldown.
+## Shots from the weapon reduce its health (scripts/gameplay/health.gd). Placeholder capsule, not a final model.
 
 signal died(enemy: EnemyTarget)
+signal attacked_player(damage: int)
 
 var health: Dictionary = {}
 var alive: bool = true
@@ -13,6 +13,12 @@ var alive: bool = true
 var _mesh: MeshInstance3D = null
 var _shape: CollisionShape3D = null
 var _material: StandardMaterial3D = null
+var _ai: Dictionary = {}
+var _cfg: Dictionary = {}
+var _boxes: Array = []
+var _nav: Dictionary = {}
+var _player: Node3D = null
+var _ai_ready := false
 
 
 func _init() -> void:
@@ -41,6 +47,28 @@ func _ready() -> void:
 	add_child(_shape)
 
 
+## Gives the enemy its target, its solid boxes and the navigation grid. Call once after add_child.
+## roll1 and roll2 are random values in [0, 1) that set speed and idle phase.
+func setup(player: Node3D, boxes: Array, nav: Dictionary, roll1: float, roll2: float) -> void:
+	_player = player
+	_boxes = boxes
+	_nav = nav
+	_cfg = Tuning.enemy_ai_cfg()
+	_ai = GameEnemyAI.create_enemy(global_position.x, global_position.z, _cfg, roll1, roll2)
+	_ai_ready = true
+
+
+func _physics_process(delta: float) -> void:
+	if not alive or not _ai_ready or _player == null:
+		return
+	var target := {"x": _player.global_position.x, "z": _player.global_position.z}
+	var damage := GameEnemyAI.step_enemy(_ai, target, delta, float(Time.get_ticks_msec()), _boxes, _cfg, Tuning.WORLD_BOUND, _nav)
+	global_position = Vector3(_ai["x"], 0.0, _ai["z"])
+	rotation.y = _ai["yaw"]
+	if damage > 0:
+		attacked_player.emit(damage)
+
+
 ## Applies damage. Returns "hit", "killed" or "ignored" (already dead).
 func take_hit(damage: int) -> String:
 	if not alive:
@@ -53,6 +81,7 @@ func take_hit(damage: int) -> String:
 		_material.albedo_color = Color(0.25 + 0.55 * fraction, 0.2 * fraction, 0.2 * fraction)
 	if result["dead"]:
 		alive = false
+		_ai["alive"] = false
 		if _mesh != null:
 			_mesh.visible = false
 		if _shape != null:

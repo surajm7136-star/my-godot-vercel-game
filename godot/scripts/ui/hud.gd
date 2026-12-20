@@ -5,6 +5,7 @@ class_name HUD
 
 var _state_text: String = "idle"
 var _ammo_text: String = ""
+var _health_text: String = ""
 var _refresh_timer: float = 0.0
 
 
@@ -24,6 +25,10 @@ func set_ammo(ammo_line: String) -> void:
 	_ammo_text = ammo_line
 
 
+func set_health(health_line: String) -> void:
+	_health_text = health_line
+
+
 func _process(delta: float) -> void:
 	_refresh_timer -= delta
 	if _refresh_timer > 0.0:
@@ -31,8 +36,8 @@ func _process(delta: float) -> void:
 	_refresh_timer = 0.25
 	var stats := PerformanceMonitor.snapshot()
 	var view := get_viewport().get_visible_rect().size
-	text = "FPS %d  |  %.1f ms  |  draw calls %d\nState: %s\nweb=%s mobile=%s touch=%s\ntaps=%d  view=%dx%d\n%s" % [
+	text = "FPS %d  |  %.1f ms  |  draw calls %d\nState: %s\nweb=%s mobile=%s touch=%s\ntaps=%d  view=%dx%d\n%s\n%s" % [
 		stats["fps"], stats["frame_ms"], stats["draw_calls"], _state_text,
 		OS.has_feature("web"), OS.has_feature("mobile"), DisplayServer.is_touchscreen_available(),
-		GameInput.touch_press_count, view.x, view.y, _ammo_text
+		GameInput.touch_press_count, view.x, view.y, _ammo_text, _health_text
 	]

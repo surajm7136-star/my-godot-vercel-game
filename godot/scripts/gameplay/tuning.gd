@@ -22,5 +22,19 @@ const ENEMY_ATTACK_COOLDOWN_MS := 1100
 const ENEMY_AGGRO_RANGE := 27.0
 const ENEMY_ATTACK_RANGE := 2.2
 
+const WORLD_BOUND := 80.0
+const ENEMY_RADIUS := 0.5
+const ENEMY_SPEED_MIN := 1.4
+const ENEMY_SPEED_VAR := 0.45
+const ENEMY_ATTACK_COOLDOWN := 1100.0
 const PICKUP_AMMO_AMOUNT := 24
 const PICKUP_MEDKIT_HEAL := 35
+
+
+## Enemy AI config in the shape GameEnemyAI expects. Values match src/config.js.
+static func enemy_ai_cfg() -> Dictionary:
+	return {
+		"health": ENEMY_HEALTH, "radius": ENEMY_RADIUS, "aggro_range": ENEMY_AGGRO_RANGE,
+		"attack_range": ENEMY_ATTACK_RANGE, "attack_damage": ENEMY_ATTACK_DAMAGE,
+		"attack_cooldown_ms": ENEMY_ATTACK_COOLDOWN, "speed_min": ENEMY_SPEED_MIN, "speed_var": ENEMY_SPEED_VAR,
+	}

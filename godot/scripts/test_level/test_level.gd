@@ -8,12 +8,15 @@ const SPAWN_POSITION := Vector3(0.0, 0.3, 10.0)
 const HALF_EXTENT := 80.0
 const BUILDING_VIEW_DISTANCE := 200.0
 
+## Solid axis-aligned boxes for enemy AI and navigation: {x, z, halfX, halfZ, height}.
+var obstacles: Array = []
+
 
 func _ready() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4242
 
-	_add_box(Vector3(0.0, -0.5, 0.0), Vector3(HALF_EXTENT * 2.0, 1.0, HALF_EXTENT * 2.0), Color(0.36, 0.42, 0.33))
+	_add_box(Vector3(0.0, -0.5, 0.0), Vector3(HALF_EXTENT * 2.0, 1.0, HALF_EXTENT * 2.0), Color(0.36, 0.42, 0.33), Vector3.ZERO, 0.0, false)
 
 	for i in 14:
 		var size := Vector3(rng.randf_range(4.0, 9.0), rng.randf_range(4.0, 14.0), rng.randf_range(4.0, 9.0))
@@ -24,7 +27,7 @@ func _ready() -> void:
 		_add_box(pos, size, tint, Vector3.ZERO, BUILDING_VIEW_DISTANCE)
 
 	# A tilted slab to test ground detection and walking onto slopes.
-	_add_box(Vector3(-10.0, 0.8, -4.0), Vector3(4.0, 0.3, 8.0), Color(0.6, 0.45, 0.3), Vector3(-0.3, 0.0, 0.0))
+	_add_box(Vector3(-10.0, 0.8, -4.0), Vector3(4.0, 0.3, 8.0), Color(0.6, 0.45, 0.3), Vector3(-0.3, 0.0, 0.0), 0.0, false)
 
 	# Crates to test small obstacle collision and jumping onto them.
 	for offset in [Vector3(4, 0.5, 2), Vector3(5.2, 0.5, 2.4), Vector3(4.6, 1.5, 2.2)]:
@@ -39,7 +42,9 @@ func _in_spawn_zone(pos: Vector3) -> bool:
 	return absf(pos.x) < 6.0 and absf(pos.z - SPAWN_POSITION.z) < 8.0
 
 
-func _add_box(pos: Vector3, size: Vector3, color: Color, rot: Vector3 = Vector3.ZERO, view_distance: float = 0.0) -> void:
+func _add_box(pos: Vector3, size: Vector3, color: Color, rot: Vector3 = Vector3.ZERO, view_distance: float = 0.0, solid_for_ai: bool = true) -> void:
+	if solid_for_ai:
+		obstacles.append({"x": pos.x, "z": pos.z, "halfX": size.x * 0.5, "halfZ": size.z * 0.5, "height": size.y})
 	var body := StaticBody3D.new()
 	body.position = pos
 	body.rotation = rot
