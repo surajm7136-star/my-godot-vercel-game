@@ -14,7 +14,7 @@ The Three.js + Vite prototype (`last-frontier-battle-zone-0.6.0-dev.zip`) is the
 | P2 | Hitscan resolution and enemy hit state | `src/game/combat.js`, `collision.js` | Written: placeholder enemies take weapon damage and die; kills in HUD. Headless tests added; not yet tested on a phone. |
 | P3 | Movement rules and collision | `src/game/movement.js`, `collision.js` | Ported. 70 reference checks match the prototype's JavaScript output (CI run 877414a). Not yet wired to the player controller. |
 | P4 | Enemy AI (pathing, aggro, attack) | `src/game/enemyAI.js`, `src/city/navgrid.js` | Ported and wired. Enemies chase through the nav grid built from the test level and damage the player on a cooldown. 55 reference checks match the JavaScript (CI d2383dc). Not yet tested on a phone. |
-| P5 | City layout and building data | `src/game/world.js`, `src/city/*` | Not started |
+| P5 | City layout, building and prop planning, spatial index, city generator (data only) | `src/city/layout.js`, `buildings.js`, `props.js`, `spatial.js`, `generate.js`, `src/core/rng.js` | Ported, not yet wired to a scene. About 1,100 generated values checked against the prototype (`tests/reference/p5_city.json`, from `gen_p5.mjs`). The old arena in `src/game/world.js` is not ported; the city replaces it. Headless CI only; no phone test. |
 | P6 | City rendering in Godot | `src/render/*` | Not started |
 | P7 | Character appearance schema | `src/character/*` | Not started |
 

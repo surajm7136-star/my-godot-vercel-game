@@ -19,6 +19,7 @@ const WeaponControllerScript := preload("res://scripts/weapons/weapon_controller
 const EnemyTargetScript := preload("res://scripts/npcs/enemy_target.gd")
 const ReferenceP3 := preload("res://tests/reference/reference_p3.gd")
 const ReferenceP4 := preload("res://tests/reference/reference_p4.gd")
+const ReferenceP5 := preload("res://tests/reference/reference_p5.gd")
 
 ## Every _check() call below. If fewer run (for example because a script failed to load),
 ## the run fails instead of passing silently.
@@ -39,6 +40,7 @@ func _init() -> void:
 	_test_scripts_compile()
 	_test_reference_p3()
 	_test_reference_p4()
+	_test_reference_p5()
 	_test_enemy_target()
 	_test_settings_sanitising()
 	_test_project_gravity()
@@ -161,7 +163,7 @@ func _test_enemy_target() -> void:
 
 
 func _reference_total() -> int:
-	return ReferenceP3.checks().size() + ReferenceP4.checks().size()
+	return ReferenceP3.checks().size() + ReferenceP4.checks().size() + ReferenceP5.checks().size()
 
 
 ## Checks generated from the prototype's own JavaScript output (tests/reference/gen_p3.mjs).
@@ -175,6 +177,13 @@ func _test_reference_p3() -> void:
 func _test_reference_p4() -> void:
 	print("navigation, A* and enemy AI vs prototype JavaScript (generated reference)")
 	for entry in ReferenceP4.checks():
+		_check(entry[0], entry[1])
+
+
+## City layout, planners, props, spatial index and generator vs prototype JavaScript (generated reference).
+func _test_reference_p5() -> void:
+	print("city layout, buildings, props and generation vs prototype JavaScript (generated reference)")
+	for entry in ReferenceP5.checks():
 		_check(entry[0], entry[1])
 
 

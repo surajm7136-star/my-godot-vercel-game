@@ -38,6 +38,42 @@ static func in_grid(nav: Dictionary, ix: int, iz: int) -> bool:
 	return ix >= 0 and iz >= 0 and ix < nav["w"] and iz < nav["h"]
 
 
+## Walkable cells reachable from (x, z) by 4-way steps, as one byte per cell (1 = reachable). Ported from reachableMask.
+static func reachable_mask(nav: Dictionary, x: float, z: float) -> PackedByteArray:
+	var w: int = nav["w"]
+	var mask := PackedByteArray()
+	mask.resize(w * nav["h"])
+	mask.fill(0)
+	var s = nearest_walkable(nav, x, z, 6)
+	if s == null:
+		return mask
+	var start := cell_of(nav, s.x, s.y)
+	var queue := [start.y * w + start.x]
+	mask[queue[0]] = 1
+	var head := 0
+	while head < queue.size():
+		var idx: int = queue[head]
+		head += 1
+		var cx: int = idx % w
+		var cz: int = floori(float(idx) / float(w))
+		for step in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var nx: int = cx + step.x
+			var nz: int = cz + step.y
+			if not in_grid(nav, nx, nz):
+				continue
+			var ni := nz * w + nx
+			if mask[ni] == 0 and nav["blocked"][ni] == 0:
+				mask[ni] = 1
+				queue.append(ni)
+	return mask
+
+
+## True when (x, z) lies in a cell marked in mask.
+static func mask_has(nav: Dictionary, mask: PackedByteArray, x: float, z: float) -> bool:
+	var c := cell_of(nav, x, z)
+	return in_grid(nav, c.x, c.y) and mask[c.y * nav["w"] + c.x] == 1
+
+
 static func is_walkable(nav: Dictionary, x: float, z: float) -> bool:
 	var c := cell_of(nav, x, z)
 	return in_grid(nav, c.x, c.y) and nav["blocked"][c.y * nav["w"] + c.x] == 0
