@@ -29,7 +29,7 @@ Every feature below is marked **Untested** until someone records a result from t
 | City data: layout, building and prop planners, spatial index, generator (P5) | Yes | No | No | No (headless only; checked against prototype JavaScript) |
 | City ground and road rectangles, triangle mesh (P6) | Yes | No | No | No (headless only; checked against prototype JavaScript) |
 | City view with placeholder boxes and collision (`?map=city`, P6) | Yes (placeholder) | No | No | Not tested. Needs a phone test at `/game/index.html?map=city` |
-| Character appearance logic: schema, validation, codec, outfits, body rules (P7) | Yes | No | No | No (headless only; checked against prototype JavaScript). No character model or creator UI yet |
+| Character appearance logic: schema, validation, codec, outfits, body rules (P7) | Yes | No | No | No (headless only; CI run 50648941162, 219 of 219 checks). No character model or creator UI yet |
 
 ## Automated tests
 - Written: `tests/test_runner.gd` (21 checks). Pure logic lives in `scripts/core/pure_math.gd`.
