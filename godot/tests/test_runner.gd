@@ -26,7 +26,7 @@ const CivilianScript := preload("res://scripts/npcs/civilian.gd")
 
 ## Every _check() call below. If fewer run (for example because a script failed to load),
 ## the run fails instead of passing silently.
-const EXPECTED_CHECKS := 63
+const EXPECTED_CHECKS := 73
 
 var _passes: int = 0
 var _failures: int = 0
@@ -48,6 +48,7 @@ func _init() -> void:
 	_test_reference_p7()
 	_test_map_select_and_mesh()
 	_test_character_model()
+	_test_stance()
 	_test_enemy_target()
 	_test_settings_sanitising()
 	_test_project_gravity()
@@ -222,6 +223,21 @@ func _test_map_select_and_mesh() -> void:
 	var p2: Vector3 = ground.positions[2]
 	var emitted := (p1 - p0).cross(p2 - p0).normalized()
 	_check(emitted.dot(ground.normals[0]) < -0.99, "ground triangles are clockwise from above (Godot front face), normal still up")
+
+
+## Stage A player stances: toggles, speed, capsule height, visual squash and hard-landing threshold.
+func _test_stance() -> void:
+	print("player stances (stand, crouch, prone)")
+	_check(StanceRules.next_stance(StanceRules.STAND, true, false) == StanceRules.CROUCH, "crouch from standing")
+	_check(StanceRules.next_stance(StanceRules.CROUCH, true, false) == StanceRules.STAND, "crouch again stands up")
+	_check(StanceRules.next_stance(StanceRules.STAND, false, true) == StanceRules.PRONE, "prone from standing")
+	_check(StanceRules.next_stance(StanceRules.PRONE, false, true) == StanceRules.STAND, "prone again stands up")
+	_check(StanceRules.next_stance(StanceRules.PRONE, true, false) == StanceRules.CROUCH, "crouch while prone gets up to a crouch")
+	_check(StanceRules.next_stance(StanceRules.CROUCH, false, true) == StanceRules.PRONE, "prone while crouching goes flat")
+	_check(StanceRules.speed_multiplier(StanceRules.PRONE) < StanceRules.speed_multiplier(StanceRules.CROUCH) and StanceRules.speed_multiplier(StanceRules.CROUCH) < 1.0, "prone is slower than crouch, which is slower than standing")
+	_check(StanceRules.capsule_height(StanceRules.PRONE) >= 0.8 and StanceRules.capsule_height(StanceRules.STAND) == 1.8, "capsule heights stay above 2 x radius (0.8 m) and stand at 1.8 m")
+	_check(is_equal_approx(StanceRules.model_scale_y(StanceRules.STAND), 1.0), "standing model is not squashed")
+	_check(StanceRules.is_hard_landing(7.0) and not StanceRules.is_hard_landing(2.0), "hard landing starts above 6 m/s and not below")
 
 
 func _count_meshes(node: Node) -> int:

@@ -13,6 +13,8 @@ const KEY_BINDINGS := {
 	"move_right": [KEY_D, KEY_RIGHT],
 	"jump": [KEY_SPACE],
 	"sprint": [KEY_SHIFT],
+	"crouch": [KEY_C],
+	"prone": [KEY_Z],
 	"interact": [KEY_E],
 	"fire": [KEY_F],
 	"reload": [KEY_R],
