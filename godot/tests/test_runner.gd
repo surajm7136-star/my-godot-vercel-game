@@ -224,17 +224,24 @@ func _test_map_select_and_mesh() -> void:
 	_check(emitted.dot(ground.normals[0]) < -0.99, "ground triangles are clockwise from above (Godot front face), normal still up")
 
 
+func _count_meshes(node: Node) -> int:
+	var n := 1 if node is MeshInstance3D else 0
+	for child in node.get_children():
+		n += _count_meshes(child)
+	return n
+
+
 ## The procedural character builds body parts, and bald has fewer parts than short hair.
 func _test_character_model() -> void:
 	print("procedural character model")
 	var model := CharacterModel.new()
 	model.apply(CharacterAppearance.default_appearance())
-	var with_hair := model.get_child_count()
+	var with_hair := _count_meshes(model)
 	_check(with_hair >= 20, "character model builds at least 20 body parts (%d)" % with_hair)
 	var bald := CharacterAppearance.default_appearance()
 	bald["hairStyle"] = "bald"
 	model.apply(bald)
-	_check(model.get_child_count() < with_hair, "bald character has fewer parts than a character with hair")
+	_check(_count_meshes(model) < with_hair, "bald character has fewer parts than a character with hair")
 	model.free()
 	_check(is_equal_approx(CharacterModel.leg_angle(PI / 2.0, 1.0), 0.5), "walk swing peaks at 0.5 rad at full speed")
 	_check(CharacterModel.leg_angle(1.0, 0.0) == 0.0, "no swing when standing still")
