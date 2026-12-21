@@ -30,6 +30,10 @@ Every feature below is marked **Untested** until someone records a result from t
 | City ground and road rectangles, triangle mesh (P6) | Yes | No | No | No (headless only; checked against prototype JavaScript) |
 | City view with placeholder boxes and collision (`?map=city`, P6) | Yes (placeholder) | No | No | Not tested. Needs a phone test at `/game/index.html?map=city` |
 | Character appearance logic: schema, validation, codec, outfits, body rules (P7) | Yes | No | No | No (headless only; CI run 50648941162, 219 of 219 checks). No character model or creator UI yet |
+| Stage A: joystick direction (verified, no change needed) | Yes (tests cover the full chain) | Pass on phone (earlier) | Not run | Not run |
+| Stage A: crouch (C, touch CROUCH) and prone (Z, touch PRONE), capsule resize, speed reduction | Yes (stance rules) | Not run | Not run | Not run. Prone and crouch look is a squash, not a pose. No ceiling check when standing up |
+| Stage A: landing recovery, jump and fall states | Yes (threshold rule) | Not run | Not run | Not run |
+| Stage A not started: climbing, vaulting, swimming, diving, rolling, dodging, sliding, leaning, aiming, doors, vehicles, parachute | No | No | No | No |
 
 ## Automated tests
 - Written: `tests/test_runner.gd` (21 checks). Pure logic lives in `scripts/core/pure_math.gd`.
