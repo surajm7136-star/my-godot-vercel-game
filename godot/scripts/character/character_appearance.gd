@@ -59,6 +59,20 @@ static func validate(input) -> Array:
 	return errors
 
 
+## A random valid appearance from a seeded generator. Used for NPCs, so a given seed always gives the same crowd.
+static func random(rng: SeededRng) -> Dictionary:
+	var out := {}
+	for f in CharacterSchema.fields():
+		match f["type"]:
+			"range":
+				out[f["key"]] = rng.range_f(f["min"], f["max"])
+			"enum":
+				out[f["key"]] = rng.pick(f["options"])
+			"color":
+				out[f["key"]] = rng.pick(f["palette"])
+	return out
+
+
 static func equal(a: Dictionary, b: Dictionary, eps: float = 1e-9) -> bool:
 	for f in CharacterSchema.fields():
 		var key: String = f["key"]

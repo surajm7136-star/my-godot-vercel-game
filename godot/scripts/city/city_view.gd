@@ -7,6 +7,7 @@ const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 const CAMERA_SCENE := preload("res://scenes/camera/camera_rig.tscn")
 const UI_SCRIPT := preload("res://scripts/ui/ui_root.gd")
 const CITY_SEED := 4242
+const CIVILIAN_COUNT := 8
 const SPAWN_HEIGHT := 0.3
 const GROUND_HALF := 420.0  # matches the ground rectangle in CityGroundPlan
 const GROUND_TOP := 0.06  # top of the sidewalks, the highest ground surface
@@ -24,6 +25,7 @@ func _ready() -> void:
 	city = CityGenerator.generate(SeededRng.new(CITY_SEED))
 	_build_ground()
 	_build_objects()
+	_spawn_civilians()
 
 	var player: PlayerController = PLAYER_SCENE.instantiate()
 	add_child(player)
@@ -39,6 +41,15 @@ func _ready() -> void:
 	camera_rig.set_target(player)
 	player.locomotion_changed.connect(ui.hud.set_locomotion)
 	ui.hud.set_locomotion(player.get_locomotion_state())
+
+
+## Background pedestrians, one per enemy spawn point (up to 8). Each has a random appearance from a fixed seed.
+func _spawn_civilians() -> void:
+	var rng := SeededRng.new(CITY_SEED + 1)
+	var spawns: Array = city["enemy_spawns"]
+	for i in mini(CIVILIAN_COUNT, spawns.size()):
+		var appearance := CharacterAppearance.random(rng)
+		add_child(Civilian.create(city["nav"], city["reach"], rng, spawns[i], appearance))
 
 
 func _add_environment() -> void:

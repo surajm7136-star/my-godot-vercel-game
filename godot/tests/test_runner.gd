@@ -22,10 +22,11 @@ const ReferenceP4 := preload("res://tests/reference/reference_p4.gd")
 const ReferenceP5 := preload("res://tests/reference/reference_p5.gd")
 const ReferenceP6 := preload("res://tests/reference/reference_p6.gd")
 const ReferenceP7 := preload("res://tests/reference/reference_p7.gd")
+const CivilianScript := preload("res://scripts/npcs/civilian.gd")
 
 ## Every _check() call below. If fewer run (for example because a script failed to load),
 ## the run fails instead of passing silently.
-const EXPECTED_CHECKS := 60
+const EXPECTED_CHECKS := 63
 
 var _passes: int = 0
 var _failures: int = 0
@@ -235,6 +236,9 @@ func _test_character_model() -> void:
 	model.apply(bald)
 	_check(model.get_child_count() < with_hair, "bald character has fewer parts than a character with hair")
 	model.free()
+	_check(is_equal_approx(CharacterModel.leg_angle(PI / 2.0, 1.0), 0.5), "walk swing peaks at 0.5 rad at full speed")
+	_check(CharacterModel.leg_angle(1.0, 0.0) == 0.0, "no swing when standing still")
+	_check(CharacterAppearance.validate(CharacterAppearance.random(SeededRng.new(3))).is_empty(), "random NPC appearance is valid")
 
 
 func _test_reference_p5() -> void:

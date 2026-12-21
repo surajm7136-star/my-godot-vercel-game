@@ -1,17 +1,61 @@
 extends Node3D
 class_name CharacterModel
 ## Procedural humanoid built from primitives. Sized by CharacterRules.compute_body and coloured from a CharacterAppearance,
-## ported in spirit from src/render/characterModel.js. Placeholder art: no animation yet, and no glasses, watch,
-## gloves, headwear, mask, backpack or accessories yet. It faces +Z, matching the player's facing yaw. Feet are at y = 0.
+## ported in spirit from src/render/characterModel.js. Faces +Z, matching the player's facing yaw. Feet are at y = 0.
+## Walk cycle: legs and arms swing from hip and shoulder pivots, with a small bob. Speed comes from the parent
+## CharacterBody3D's velocity, or from speed_override when the parent is not a physics body (NPCs).
+## Placeholder art: no glasses, watch, gloves, headwear, mask, backpack or accessories yet.
 
 const _SEGMENTS := 12
+const _STEP_RATE := 2.2  # walk-cycle radians per metre travelled
+const _FULL_SPEED := 3.0  # speed (m/s) at which the swing reaches full amplitude
+
+## Set to 0 or more to drive the walk cycle directly. Negative means read the parent's velocity.
+var speed_override: float = -1.0
 
 var appearance: Dictionary = {}
+var _pivots: Dictionary = {}
+var _phase: float = 0.0
+var _smoothed_speed: float = 0.0
 
 
 func _ready() -> void:
 	if appearance.is_empty():
 		apply(CharacterAppearance.default_appearance())
+
+
+## Walk-cycle angle for a leg at this phase. blend (0..1) scales the swing down to nothing when standing still.
+static func leg_angle(phase: float, blend: float) -> float:
+	return sin(phase) * 0.5 * blend
+
+
+func _process(delta: float) -> void:
+	var speed := _measured_speed()
+	_smoothed_speed = lerpf(_smoothed_speed, speed, 1.0 - exp(-10.0 * delta))
+	var blend := clampf(_smoothed_speed / _FULL_SPEED, 0.0, 1.0)
+	_phase = fmod(_phase + _smoothed_speed * delta * _STEP_RATE, TAU)
+	var swing := leg_angle(_phase, blend)
+	_set_pivot("hipL", swing)
+	_set_pivot("hipR", -swing)
+	_set_pivot("shoulderL", -swing * 0.8)
+	_set_pivot("shoulderR", swing * 0.8)
+	_set_pivot("elbowL", -0.25 * blend)
+	_set_pivot("elbowR", -0.25 * blend)
+	position.y = absf(sin(_phase)) * 0.03 * blend
+
+
+func _measured_speed() -> float:
+	if speed_override >= 0.0:
+		return speed_override
+	var body := get_parent() as CharacterBody3D
+	if body == null:
+		return 0.0
+	return Vector2(body.velocity.x, body.velocity.z).length()
+
+
+func _set_pivot(name: String, angle: float) -> void:
+	if _pivots.has(name):
+		(_pivots[name] as Node3D).rotation.x = angle
 
 
 ## Rebuilds the body for a new appearance. Safe to call again at any time.
@@ -20,6 +64,7 @@ func apply(input: Dictionary) -> void:
 	for child in get_children():
 		remove_child(child)
 		child.free()
+	_pivots = {}
 
 	var a := appearance
 	var d := CharacterRules.compute_body(a)
@@ -33,7 +78,6 @@ func apply(input: Dictionary) -> void:
 	var hair := _material(a["hairColor"], 0.9)
 	var white := _material(0xf2f2ee, 0.4)
 	var iris := _material(a["eyeColor"], 0.4)
-	var dark := _material(0x15181a, 0.6)
 
 	var hip_y: float = d["legLen"]
 	var leg_r: float = d["legR"]
@@ -41,40 +85,50 @@ func apply(input: Dictionary) -> void:
 	var legs_short := CharacterRules.legs_of(a) == "short"
 	var sleeves_short := CharacterRules.sleeves_of(a) == "short"
 
-	# Legs and feet, at the hips
+	# Legs: hip pivot > thigh > knee pivot > shin > foot
 	for sx in [1.0, -1.0]:
+		var side := "L" if sx > 0.0 else "R"
 		var x: float = sx * hip_x
-		_cylinder(Vector3(x, hip_y - d["thighLen"] / 2.0, 0.0), leg_r, d["thighLen"], bottom)
-		var shin_y: float = hip_y - d["thighLen"] - d["shinLen"] / 2.0
-		_cylinder(Vector3(x, shin_y, 0.0), leg_r * 0.9, d["shinLen"], skin if legs_short else bottom)
-		_box(Vector3(x, d["footH"], leg_r * 1.1), Vector3(leg_r * 2.0, d["footH"] * 2.0, leg_r * 4.4), shoes)
+		var hip := _pivot("hip" + side, Vector3(x, hip_y, 0.0), self)
+		_cylinder(Vector3(0.0, -d["thighLen"] / 2.0, 0.0), leg_r, d["thighLen"], bottom, hip)
+		var knee := Node3D.new()
+		knee.position = Vector3(0.0, -d["thighLen"], 0.0)
+		hip.add_child(knee)
+		_cylinder(Vector3(0.0, -d["shinLen"] / 2.0, 0.0), leg_r * 0.9, d["shinLen"], skin if legs_short else bottom, knee)
+		_box(Vector3(0.0, -d["shinLen"], leg_r * 1.1), Vector3(leg_r * 2.0, d["footH"] * 2.0, leg_r * 4.4), shoes, knee)
 
-	# Pelvis, waist and chest
-	_sphere(Vector3(0.0, hip_y + 0.02 * k, 0.0), Vector3(d["waistHalfW"] * 1.05, 0.09 * k, d["waistHalfD"] * 1.05), bottom)
+	# Pelvis, waist and chest, static
+	_sphere(Vector3(0.0, hip_y + 0.02 * k, 0.0), Vector3(d["waistHalfW"] * 1.05, 0.09 * k, d["waistHalfD"] * 1.05), bottom, self)
 	var torso_base: float = hip_y
-	_sphere(Vector3(0.0, torso_base + d["torsoLen"] * 0.2, 0.0), Vector3(d["waistHalfW"], d["torsoLen"] * 0.24, d["waistHalfD"]), top)
-	_sphere(Vector3(0.0, torso_base + d["torsoLen"] * 0.66, 0.0), Vector3(d["chestHalfW"], d["torsoLen"] * 0.36, d["chestHalfD"]), top)
+	_sphere(Vector3(0.0, torso_base + d["torsoLen"] * 0.2, 0.0), Vector3(d["waistHalfW"], d["torsoLen"] * 0.24, d["waistHalfD"]), top, self)
+	_sphere(Vector3(0.0, torso_base + d["torsoLen"] * 0.66, 0.0), Vector3(d["chestHalfW"], d["torsoLen"] * 0.36, d["chestHalfD"]), top, self)
 
-	# Arms: sleeves in the top colour, short sleeves end at the elbow
+	# Arms: shoulder pivot > upper arm > elbow pivot > forearm > hand. Sleeves in the top colour.
 	var shoulder_y: float = torso_base + d["torsoLen"] - 0.05 * k
 	var arm_r: float = d["armR"]
 	for sx in [1.0, -1.0]:
+		var side := "L" if sx > 0.0 else "R"
 		var x: float = sx * d["shoulderHalf"]
 		var upper: float = d["upperArmLen"]
 		var fore: float = d["foreArmLen"]
-		var elbow_y: float = shoulder_y - upper
-		_cylinder(Vector3(x, shoulder_y - upper / 2.0, 0.0), arm_r, upper, top)
-		_cylinder(Vector3(x, elbow_y - fore / 2.0, 0.0), arm_r * 0.9, fore, skin if sleeves_short else top)
-		_sphere(Vector3(x, elbow_y - fore - d["handLen"] / 2.0, 0.0), Vector3(arm_r * 1.1, d["handLen"] * 0.6, arm_r * 1.2), skin)
+		var shoulder := _pivot("shoulder" + side, Vector3(x, shoulder_y, 0.0), self)
+		_cylinder(Vector3(0.0, -upper / 2.0, 0.0), arm_r, upper, top, shoulder)
+		var elbow := Node3D.new()
+		elbow.name = "elbow" + side
+		elbow.position = Vector3(0.0, -upper, 0.0)
+		shoulder.add_child(elbow)
+		_pivots["elbow" + side] = elbow
+		_cylinder(Vector3(0.0, -fore / 2.0, 0.0), arm_r * 0.9, fore, skin if sleeves_short else top, elbow)
+		_sphere(Vector3(0.0, -fore - d["handLen"] / 2.0, 0.0), Vector3(arm_r * 1.1, d["handLen"] * 0.6, arm_r * 1.2), skin, elbow)
 
 	# Neck and head (the head centre sits above the neck)
 	var neck_top: float = torso_base + d["torsoLen"] + d["neckLen"]
-	_cylinder(Vector3(0.0, torso_base + d["torsoLen"] + d["neckLen"] / 2.0, 0.0), 0.035 * k * (1.0 + 0.15 * m), d["neckLen"] * 1.15, skin)
+	_cylinder(Vector3(0.0, torso_base + d["torsoLen"] + d["neckLen"] / 2.0, 0.0), 0.035 * k * (1.0 + 0.15 * m), d["neckLen"] * 1.15, skin, self)
 	var head_w := 0.1 * k
 	var head_h: float = d["headLen"] * 0.55
 	var head_d := 0.11 * k
 	var head_y := neck_top + head_h
-	_sphere(Vector3(0.0, head_y, 0.0), Vector3(head_w, head_h, head_d), skin)
+	_sphere(Vector3(0.0, head_y, 0.0), Vector3(head_w, head_h, head_d), skin, self)
 
 	# Face: eyes and nose, on the +Z side
 	var eye_r := head_w * 0.2
@@ -82,19 +136,28 @@ func apply(input: Dictionary) -> void:
 		var ex: float = sx * head_w * 0.45
 		var ey := head_y + head_h * 0.1
 		var ez := head_d * 0.92
-		_sphere(Vector3(ex, ey, ez), Vector3.ONE * eye_r, white)
-		_sphere(Vector3(ex, ey, ez + eye_r * 0.5), Vector3.ONE * eye_r * 0.55, iris)
-	_box(Vector3(0.0, head_y - head_h * 0.1, head_d * 1.0), Vector3(head_w * 0.25, head_h * 0.3, head_w * 0.2), skin)
-	_box(Vector3(0.0, head_y - head_h * 0.5, head_d * 0.85), Vector3(head_w * 0.6, head_h * 0.1, head_w * 0.1), lip)
+		_sphere(Vector3(ex, ey, ez), Vector3.ONE * eye_r, white, self)
+		_sphere(Vector3(ex, ey, ez + eye_r * 0.5), Vector3.ONE * eye_r * 0.55, iris, self)
+	_box(Vector3(0.0, head_y - head_h * 0.1, head_d * 1.0), Vector3(head_w * 0.25, head_h * 0.3, head_w * 0.2), skin, self)
+	_box(Vector3(0.0, head_y - head_h * 0.5, head_d * 0.85), Vector3(head_w * 0.6, head_h * 0.1, head_w * 0.1), lip, self)
 
 	# Hair: a cap over the top and back, a back piece for long styles, a full crown for afro
 	var style: String = a["hairStyle"]
 	if style == "curly_afro":
-		_sphere(Vector3(0.0, head_y + head_h * 0.28, -head_d * 0.1), Vector3(head_w * 1.4, head_h * 1.35, head_d * 1.4), hair)
+		_sphere(Vector3(0.0, head_y + head_h * 0.28, -head_d * 0.1), Vector3(head_w * 1.4, head_h * 1.35, head_d * 1.4), hair, self)
 	elif style != "bald":
-		_sphere(Vector3(0.0, head_y + head_h * 0.3, -head_d * 0.15), Vector3(head_w * 1.06, head_h * 0.72, head_d * 0.95), hair)
+		_sphere(Vector3(0.0, head_y + head_h * 0.3, -head_d * 0.15), Vector3(head_w * 1.06, head_h * 0.72, head_d * 0.95), hair, self)
 		if style.begins_with("long") or style.begins_with("medium"):
-			_sphere(Vector3(0.0, head_y - head_h * 0.6, -head_d * 0.5), Vector3(head_w * 1.1, head_h * 1.4, head_d * 0.9), hair)
+			_sphere(Vector3(0.0, head_y - head_h * 0.6, -head_d * 0.5), Vector3(head_w * 1.1, head_h * 1.4, head_d * 0.9), hair, self)
+
+
+func _pivot(name: String, pos: Vector3, parent: Node3D) -> Node3D:
+	var node := Node3D.new()
+	node.name = name
+	node.position = pos
+	parent.add_child(node)
+	_pivots[name] = node
+	return node
 
 
 func _material(hex: int, roughness: float) -> StandardMaterial3D:
@@ -128,35 +191,35 @@ func _darken(hex: int) -> int:
 	return (r << 16) | (g << 8) | b
 
 
-func _add(mesh: Mesh, pos: Vector3, scale: Vector3, mat: Material) -> void:
+func _add(mesh: Mesh, pos: Vector3, scale: Vector3, mat: Material, parent: Node3D) -> void:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.position = pos
 	node.scale = scale
 	node.material_override = mat
-	add_child(node)
+	parent.add_child(node)
 
 
 ## Half sizes in metres.
-func _sphere(pos: Vector3, half: Vector3, mat: Material) -> void:
+func _sphere(pos: Vector3, half: Vector3, mat: Material, parent: Node3D) -> void:
 	var mesh := SphereMesh.new()
 	mesh.radius = 0.5
 	mesh.height = 1.0
 	mesh.radial_segments = _SEGMENTS
 	mesh.rings = _SEGMENTS / 2
-	_add(mesh, pos, half * 2.0, mat)
+	_add(mesh, pos, half * 2.0, mat, parent)
 
 
-func _box(pos: Vector3, size: Vector3, mat: Material) -> void:
+func _box(pos: Vector3, size: Vector3, mat: Material, parent: Node3D) -> void:
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3.ONE
-	_add(mesh, pos, size, mat)
+	_add(mesh, pos, size, mat, parent)
 
 
-func _cylinder(pos: Vector3, radius: float, height: float, mat: Material) -> void:
+func _cylinder(pos: Vector3, radius: float, height: float, mat: Material, parent: Node3D) -> void:
 	var mesh := CylinderMesh.new()
 	mesh.top_radius = radius
 	mesh.bottom_radius = radius
 	mesh.height = height
 	mesh.radial_segments = _SEGMENTS
-	_add(mesh, pos, Vector3.ONE, mat)
+	_add(mesh, pos, Vector3.ONE, mat, parent)
