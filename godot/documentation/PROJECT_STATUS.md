@@ -33,6 +33,10 @@ Every feature below is marked **Untested** until someone records a result from t
 | Stage A: joystick direction (verified, no change needed) | Yes (tests cover the full chain) | Pass on phone (earlier) | Not run | Not run |
 | Stage A: crouch (C, touch CROUCH) and prone (Z, touch PRONE), capsule resize, speed reduction | Yes (stance rules) | Not run | Not run | Not run. Prone and crouch look is a squash, not a pose. No ceiling check when standing up |
 | Stage A: landing recovery, jump and fall states | Yes (threshold rule) | Not run | Not run | Not run |
+| Stage B: weapon catalogue (16 placeholder firearms), 3-slot inventory with switch delay, pickup, drop | Yes (pure logic) | No | No | Not run. Headless: CI run 50968859420, 260 of 260 checks (98 hand-written, incl. 25 new) |
+| Stage B: automatic fire while held, semi-auto needs a new press, 8-pellet shotgun cone, per-weapon reload | Yes | Not run | Not run | Not run. Auto cadence checked headless; pellet cone and hit results not checked headless |
+| Stage B: keys 1-3, Q next, X drop; touch WPN button; HUD weapon name, ammo, reloading/switching/empty | Yes | Not run | Not run | Not run. Touch WPN placement not checked on a phone |
+| Stage B not done: weapon models, animations, muzzle flash, recoil, sound, impact effects, world pickups, DROP touch button | No | No | No | No |
 | Stage A not started: climbing, vaulting, swimming, diving, rolling, dodging, sliding, leaning, aiming, doors, vehicles, parachute | No | No | No | No |
 
 ## Automated tests
@@ -99,3 +103,14 @@ Stage 1 is not closed yet. The roadmap's exit criteria need every item verified,
 1. Desktop checklist: not run.
 2. Android APK: not built. The Web build was tested, not the APK export preset.
 3. Settings persistence: confirm that settings survive a page reload.
+
+## Known glitches and gaps (static review, 2026-12-22; none fixed in this pass)
+
+- Stance: standing up from crouch or prone is not checked for a ceiling, so the player can stand inside geometry.
+- Civilians have no collision with the player; the player walks through them.
+- Weapons: a full inventory replaces the equipped weapon with no on-screen message.
+- Weapons: an empty click still starts the fire cooldown (harmless, but not intended).
+- Weapons: no touch DROP button; drop and slot keys are keyboard only.
+- Export: `export_presets.cfg` has no exclude filter, so test data may ship in the Web package. Size not measured.
+- Performance: around 8 civilians plus the player is about 360 mesh nodes and has not been measured on a phone.
+- Test runner: a suite that fails to compile can contribute 0 checks; only the SCRIPT ERROR grep in CI catches it.
