@@ -19,6 +19,7 @@ var _fire: TouchButton
 var _reload: TouchButton
 var _crouch: TouchButton
 var _prone: TouchButton
+var _wpn: TouchButton
 var _label: Label
 
 
@@ -46,6 +47,7 @@ func _build() -> void:
 	_reload = _make_button(&"reload", "R")
 	_crouch = _make_button(&"crouch", "CROUCH")
 	_prone = _make_button(&"prone", "PRONE")
+	_wpn = _make_button(&"weapon_next", "WPN")
 
 	_label = Label.new()
 	_label.text = "touch controls: on"
@@ -81,6 +83,7 @@ func _layout() -> void:
 	_place(_reload, Vector2(view.x - MARGIN - 140.0 - 20.0 - 110.0 - 20.0 - 130.0, view.y - MARGIN - 270.0), Vector2(90.0, 90.0))
 	_place(_crouch, Vector2(view.x - MARGIN - 140.0 - 20.0 - 110.0 + 10.0, view.y - MARGIN - 110.0 - 20.0 - 90.0), Vector2(90.0, 90.0))
 	_place(_prone, Vector2(view.x - MARGIN - 140.0 - 20.0 - 110.0 - 20.0 - 130.0, view.y - MARGIN - 130.0 - 20.0 - 90.0), Vector2(90.0, 90.0))
+	_place(_wpn, Vector2(MARGIN, view.y - MARGIN - 200.0 - 20.0 - 90.0), Vector2(90.0, 90.0))
 	_label.position = Vector2(MARGIN, view.y - 34.0)
 
 

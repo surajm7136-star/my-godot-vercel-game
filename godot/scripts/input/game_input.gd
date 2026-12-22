@@ -18,6 +18,11 @@ const KEY_BINDINGS := {
 	"interact": [KEY_E],
 	"fire": [KEY_F],
 	"reload": [KEY_R],
+	"weapon_1": [KEY_1],
+	"weapon_2": [KEY_2],
+	"weapon_3": [KEY_3],
+	"weapon_next": [KEY_Q],
+	"drop_weapon": [KEY_X],
 	"pause": [KEY_ESCAPE],
 }
 

@@ -22,11 +22,12 @@ const ReferenceP4 := preload("res://tests/reference/reference_p4.gd")
 const ReferenceP5 := preload("res://tests/reference/reference_p5.gd")
 const ReferenceP6 := preload("res://tests/reference/reference_p6.gd")
 const ReferenceP7 := preload("res://tests/reference/reference_p7.gd")
+const GameInputScript := preload("res://scripts/input/game_input.gd")
 const CivilianScript := preload("res://scripts/npcs/civilian.gd")
 
 ## Every _check() call below. If fewer run (for example because a script failed to load),
 ## the run fails instead of passing silently.
-const EXPECTED_CHECKS := 73
+const EXPECTED_CHECKS := 98
 
 var _passes: int = 0
 var _failures: int = 0
@@ -50,6 +51,7 @@ func _init() -> void:
 	_test_character_model()
 	_test_stance()
 	_test_enemy_target()
+	_test_weapon_catalog()
 	_test_settings_sanitising()
 	_test_project_gravity()
 	print("RESULT: %d passed, %d failed, %d of %d expected checks ran" % [_passes, _failures, _passes + _failures, EXPECTED_CHECKS + _reference_total()])
@@ -297,3 +299,61 @@ func _test_weapon() -> void:
 	WeaponScript.update(w2, 200.0)
 	_check(w2["ammo"] == 3 and w2["reserve"] == 0, "reload with short reserve fills from what is left")
 	_check(not WeaponScript.start_reload(w2, 300.0), "reload refused with no reserve left")
+
+
+## Stage B: the firearm catalogue, the three-slot inventory, automatic cadence and the new key bindings.
+func _test_weapon_catalog() -> void:
+	print("weapon catalogue, inventory and bindings")
+	var ids: Array = WeaponCatalog.ids()
+	var complete := true
+	for id in ids:
+		for field in WeaponCatalog.REQUIRED_FIELDS:
+			if not WeaponCatalog.get_def(id).has(field):
+				complete = false
+	_check(complete, "every weapon has every required field")
+	_check(ids.size() == 16, "catalogue holds 16 firearms (%d)" % ids.size())
+	var cats := {}
+	for id in ids:
+		cats[WeaponCatalog.get_def(id)["category"]] = true
+	_check(cats.size() == 7, "catalogue covers pistol, smg, rifle, shotgun, sniper, dmr and lmg (%d categories)" % cats.size())
+	var p: Dictionary = WeaponCatalog.get_def("pistol_standard")
+	_check(p["mag"] == TuningScript.WEAPON_MAG_SIZE and p["reserve"] == TuningScript.WEAPON_START_RESERVE and p["fire_interval_ms"] == TuningScript.WEAPON_FIRE_INTERVAL_MS and p["reload_ms"] == TuningScript.WEAPON_RELOAD_MS, "standard pistol matches the prototype tuning")
+	_check(WeaponCatalog.get_def("smg_compact")["auto"] and not WeaponCatalog.get_def("rifle_semi")["auto"], "automatic and semi-automatic flags are set")
+	_check(int(WeaponCatalog.get_def("shotgun_pump")["pellets"]) == 8 and int(p["pellets"]) == 1, "shotguns fire several pellets, a pistol fires one")
+	_check(WeaponCatalog.get_def("no_such_gun").is_empty(), "unknown id gives an empty definition")
+	_check(WeaponCatalog.spread_offset(0.0, 0.0, 5.0) == Vector2.ZERO, "zero random input gives no spread")
+	var edge := WeaponCatalog.spread_offset(9.0, -9.0, 2.0)
+	_check(is_equal_approx(edge.x, deg_to_rad(2.0)) and is_equal_approx(edge.y, -deg_to_rad(2.0)), "spread is clamped to its cone")
+	var inv: Dictionary = WeaponInventory.create()
+	_check(WeaponInventory.current_id(inv) == "" and inv["current"] == -1, "a new inventory is empty with nothing equipped")
+	WeaponInventory.pickup(inv, "a")
+	WeaponInventory.pickup(inv, "b")
+	var r3: Dictionary = WeaponInventory.pickup(inv, "c")
+	_check(r3["slot"] == 2 and inv["slots"] == ["a", "b", "c"] and inv["current"] == 2, "pickups fill slots in order and equip the newest")
+	var r4: Dictionary = WeaponInventory.pickup(inv, "d")
+	_check(r4["replaced"] == "c" and r4["slot"] == 2 and inv["slots"][2] == "d", "a full inventory replaces the equipped slot")
+	_check(WeaponInventory.drop(inv, 2) == "d" and inv["slots"][2] == "" and inv["current"] == 0, "dropping the equipped slot equips the next filled slot")
+	_check(WeaponInventory.drop(inv, 2) == "", "dropping an empty slot does nothing")
+	_check(not WeaponInventory.switch_to(inv, 2, 0.0, 300.0), "cannot switch to an empty slot")
+	_check(WeaponInventory.switch_to(inv, 1, 1000.0, 300.0) and WeaponInventory.current_id(inv) == "b", "switching to a filled slot equips it")
+	_check(WeaponInventory.is_switching(inv, 1100.0) and not WeaponInventory.is_switching(inv, 1300.0), "switch delay holds until 300 ms have passed")
+	_check(not WeaponInventory.switch_to(inv, 1, 2000.0, 300.0), "switching to the equipped slot does nothing")
+	_check(WeaponInventory.cycle(inv, 1, 2000.0, 300.0) and inv["current"] == 0, "next weapon skips the empty slot and wraps")
+	_check(WeaponInventory.cycle(inv, -1, 3000.0, 300.0) and inv["current"] == 1, "previous weapon skips the empty slot and wraps back")
+	var solo: Dictionary = WeaponInventory.create()
+	WeaponInventory.pickup(solo, "x")
+	_check(not WeaponInventory.cycle(solo, 1, 0.0, 300.0), "cycling with one weapon changes nothing")
+	var smg: Dictionary = WeaponCatalog.get_def("smg_compact")
+	var gun: Dictionary = GameWeapon.create({"mag_size": smg["mag"], "start_reserve": smg["reserve"], "fire_interval_ms": smg["fire_interval_ms"], "reload_ms": smg["reload_ms"]})
+	_check(GameWeapon.try_fire(gun, 0.0) == "fired" and GameWeapon.try_fire(gun, 40.0) == "cooldown" and GameWeapon.try_fire(gun, 85.0) == "fired", "a held automatic weapon fires again once its interval passes")
+	var bindings: Dictionary = GameInputScript.KEY_BINDINGS
+	var keys: Array = []
+	var unique := true
+	for action in bindings:
+		for key in bindings[action]:
+			if keys.has(key):
+				unique = false
+			keys.append(key)
+	_check(unique, "no two actions share a key")
+	_check(bindings.has("weapon_1") and bindings.has("weapon_2") and bindings.has("weapon_3") and bindings.has("weapon_next") and bindings.has("drop_weapon"), "weapon slot, next and drop actions are bound")
+	_check(WeaponCatalog.STARTING_LOADOUT.all(func(id): return not WeaponCatalog.get_def(id).is_empty()), "every starting weapon exists in the catalogue")
