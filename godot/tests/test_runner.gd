@@ -27,7 +27,7 @@ const CivilianScript := preload("res://scripts/npcs/civilian.gd")
 
 ## Every _check() call below. If fewer run (for example because a script failed to load),
 ## the run fails instead of passing silently.
-const EXPECTED_CHECKS := 116
+const EXPECTED_CHECKS := 120
 
 var _passes: int = 0
 var _failures: int = 0
@@ -260,8 +260,10 @@ func _test_character_model() -> void:
 	_check(with_hair >= 20, "character model builds at least 20 body parts (%d)" % with_hair)
 	var bald := CharacterAppearance.default_appearance()
 	bald["hairStyle"] = "bald"
-	model.apply(bald)
-	_check(_count_meshes(model) < with_hair, "bald character has fewer parts than a character with hair")
+	var bald_model := CharacterModel.new()
+	bald_model.apply(bald)
+	_check(_count_meshes(bald_model) < with_hair, "bald character has fewer parts than a character with hair")
+	bald_model.free()
 	model.free()
 	_check(is_equal_approx(CharacterModel.leg_angle(PI / 2.0, 1.0), 0.5), "walk swing peaks at 0.5 rad at full speed")
 	_check(CharacterModel.leg_angle(1.0, 0.0) == 0.0, "no swing when standing still")
@@ -444,3 +446,19 @@ func _test_effects_and_fist() -> void:
 	var expected_metal: float = CharacterRules.FINISHES[finish_key]["metalness"]
 	probe.free()
 	_check(is_equal_approx(fin.metallic, expected_metal), "character clothing finishes set the material's metallic value")
+	var p_pistol := SoundBank.shot_params(WeaponCatalog.get_def("pistol_standard"))
+	var p_sniper := SoundBank.shot_params(WeaponCatalog.get_def("sniper_bolt"))
+	var p_shotgun := SoundBank.shot_params(WeaponCatalog.get_def("shotgun_pump"))
+	_check(p_sniper["gain"] > p_pistol["gain"] and p_shotgun["dur"] > p_pistol["dur"], "each weapon has its own shot: a sniper is louder than a pistol, a shotgun's report is longer")
+	var music := SoundBank.music_loop()
+	_check(music.size() == int(SoundBank.MUSIC_SECONDS * SoundBank.RATE), "the background loop is exactly MUSIC_SECONDS long")
+	var glass_big := 0
+	for p in BuildingInterior.plan({"x": 0.0, "z": 0.0, "halfX": 8.0, "halfZ": 6.0, "height": 3.5}, 0):
+		if p["kind"] == "glass":
+			glass_big += 1
+	_check(glass_big == 3, "a roomy room has a window on each of its three other walls")
+	var glass_small := 0
+	for p in BuildingInterior.plan({"x": 0.0, "z": 0.0, "halfX": 1.3, "halfZ": 1.3, "height": 3.5}, 0):
+		if p["kind"] == "glass":
+			glass_small += 1
+	_check(glass_small == 0, "small rooms get no windows")

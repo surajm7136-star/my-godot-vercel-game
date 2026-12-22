@@ -1,10 +1,16 @@
 extends RefCounted
 class_name SoundBank
-## Procedural sound effects. Every kind is synthesised from noise and sine tones at start-up, so the project
-## ships no audio files. samples() gives floats in -1..1 at RATE; to_pcm16() converts them for AudioStreamWAV.
+## Procedural sound effects and music. Everything is synthesised from noise and sine tones when it is first
+## needed, so the project ships no audio files. Samples are floats in -1..1 at RATE; to_pcm16() converts them
+## for AudioStreamWAV.
 
 const RATE := 22050
 const KINDS := ["shot_pistol", "shot_rifle", "shot_shotgun", "shot_sniper", "fist", "empty", "reload", "pickup", "heal"]
+
+const MUSIC_SECONDS := 8.0
+## Four chords (Am, F, C, G) with a bass note each. Each chord fades in and out, so the loop is seamless.
+const CHORDS := [[220.0, 261.63, 329.63], [174.61, 220.0, 261.63], [261.63, 329.63, 392.0], [196.0, 246.94, 293.66]]
+const BASS := [110.0, 87.31, 130.81, 98.0]
 
 
 static func samples(kind: String) -> PackedFloat32Array:
@@ -29,6 +35,41 @@ static func samples(kind: String) -> PackedFloat32Array:
 		"heal":
 			return _chime(0.35, [392.0, 523.0, 659.0])
 	return PackedFloat32Array()
+
+
+## Shot parameters from a weapon definition: more damage gives a deeper, louder, longer report, and pellets lengthen it.
+static func shot_params(def: Dictionary) -> Dictionary:
+	var dmg := float(def["damage"])
+	var pellets := int(def["pellets"])
+	return {
+		"tone": clampf(260.0 - dmg * 2.5, 70.0, 220.0),
+		"gain": clampf(0.35 + dmg / 150.0, 0.35, 0.95),
+		"dur": clampf(0.18 + dmg / 300.0 + (0.1 if pellets > 1 else 0.0), 0.15, 0.6),
+		"decay": clampf(30.0 - dmg / 5.0, 8.0, 30.0),
+		"seed": int(dmg) * 7 + pellets,
+	}
+
+
+static func shot_samples(p: Dictionary) -> PackedFloat32Array:
+	return _shot(SeededRng.new(int(p["seed"])), p["dur"], p["gain"], p["tone"], p["decay"])
+
+
+## The background loop: MUSIC_SECONDS of soft chords. Its length is whole chords, so it repeats without a click.
+static func music_loop() -> PackedFloat32Array:
+	var n := int(MUSIC_SECONDS * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var seg := n / CHORDS.size()
+	for i in n:
+		var c := mini(i / seg, CHORDS.size() - 1)
+		var into := i - c * seg
+		var win := sin(PI * float(into) / float(seg))
+		var t := float(i) / RATE
+		var v := sin(TAU * BASS[c] * t) * 0.18
+		for f in CHORDS[c]:
+			v += sin(TAU * f * t) * 0.12
+		out[i] = clampf(v * win * 0.8, -1.0, 1.0)
+	return out
 
 
 ## Converts float samples to signed 16-bit little-endian PCM bytes, mono.

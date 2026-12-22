@@ -5,9 +5,8 @@ class_name WeaponController
 ## Keys: 1-3 pick a slot, Q next weapon, X drops the equipped weapon, F fires, R reloads.
 ## Touch: FIRE, R and WPN (next weapon) buttons.
 ## Shots are hitscan rays from the camera centre, excluding the player. Shotguns fire several rays in a cone.
-## Each shot draws a bullet streak from the gun's muzzle and plays a sound. The gun is drawn in the hand when
-## equipped and on the back when carried.
-## Not yet: particles, camera recoil, reload animation, world drops.
+## Each shot draws a bullet streak, throws a shell from the gun, and plays that weapon's own sound. Hits leave sparks.
+## Reloads tip the gun down. The gun is drawn in the hand when equipped and on the back when carried.
 
 signal ammo_changed(text: String)
 
@@ -127,15 +126,17 @@ func _physics_process(_delta: float) -> void:
 			_last_punch_ms = now
 			_punch()
 	else:
+		var def := _equipped_def()
 		if Input.is_action_just_pressed("reload") and GameWeapon.start_reload(gun, now):
 			_play("reload")
+			if _held_node != null:
+				_held_node.play_reload(float(def["reload_ms"]) / 1000.0)
 		if not WeaponInventory.is_switching(_inv, now):
-			var def := _equipped_def()
 			var wants_fire: bool = Input.is_action_pressed("fire") if def["auto"] else Input.is_action_just_pressed("fire")
 			if wants_fire:
 				var result := GameWeapon.try_fire(gun, now)
 				if result == "fired":
-					_fire(def)
+					_fire(_equipped_id_raw(), def)
 				elif result == "empty":
 					_play("empty")
 	_publish()
@@ -170,6 +171,11 @@ func _equipped_def() -> Dictionary:
 	return WeaponCatalog.get_def(_inv["slots"][idx])
 
 
+func _equipped_id_raw() -> String:
+	var idx: int = _inv["current"]
+	return "" if idx < 0 else String(_inv["slots"][idx])
+
+
 ## One punch: the arm swings, and anything within the fist's reach in front of the chest takes damage.
 func _punch() -> void:
 	if _model != null:
@@ -190,15 +196,17 @@ func _punch() -> void:
 		collider.take_hit(int(fist["damage"]))
 
 
-func _fire(def: Dictionary) -> void:
+func _fire(id: String, def: Dictionary) -> void:
 	if _camera == null:
 		return
-	_play(_shot_sound(def["category"]))
+	if sfx != null:
+		sfx.play_shot(id, def)
 	var muzzle: Vector3 = _camera.global_position
 	if _held_node != null:
 		muzzle = _held_node.muzzle_world()
 		_held_node.kick()
 		_held_node.flash()
+		Effects.shell(get_parent(), _held_node.eject_world(), _held_node.global_transform.basis.x)
 	var space := _camera.get_world_3d().direct_space_state
 	var origin := _camera.global_position
 	var xf_basis := _camera.global_transform.basis
@@ -219,20 +227,10 @@ func _fire(def: Dictionary) -> void:
 				collider.take_hit(int(def["damage"]))
 			else:
 				impacts += 1
+				Effects.sparks(get_parent(), end)
 		if not streak_drawn:
 			Tracer.spawn(get_parent(), muzzle, end)
 			streak_drawn = true
-
-
-func _shot_sound(category: String) -> String:
-	match category:
-		"pistol":
-			return "shot_pistol"
-		"shotgun":
-			return "shot_shotgun"
-		"sniper":
-			return "shot_sniper"
-	return "shot_rifle"
 
 
 ## Rebuilds the gun models: the equipped firearm in the hand, one other filled slot on the back.

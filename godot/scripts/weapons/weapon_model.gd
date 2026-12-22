@@ -1,8 +1,8 @@
 extends Node3D
 class_name WeaponModel
 ## Placeholder gun built from boxes, for the right hand and for the back. The barrel points along +Z and the
-## muzzle sits at the barrel tip. kick() pushes the gun back briefly; flash() shows a short muzzle flare.
-## Placeholder art only: no sights, textures or per-model detail.
+## muzzle sits at the barrel tip. kick() pushes the gun back briefly, flash() shows a muzzle flare, and
+## play_reload() tips the gun down and back up over the reload time. Placeholder art only: no sights or textures.
 
 const METAL := Color(0.16, 0.17, 0.19)
 const WOOD := Color(0.42, 0.28, 0.16)
@@ -16,6 +16,8 @@ var _rig: Node3D = null
 var _flash_mesh: MeshInstance3D = null
 var _kick: float = 0.0
 var _flash_left: float = 0.0
+var _reload_t: float = -1.0
+var _reload_time: float = 1.0
 
 
 static func build(cat: String) -> WeaponModel:
@@ -61,6 +63,11 @@ func muzzle_world() -> Vector3:
 	return to_global(muzzle_local())
 
 
+## Where a spent shell leaves the gun: just right of the receiver, behind the muzzle.
+func eject_world() -> Vector3:
+	return to_global(Vector3(0.05, 0.03, -_length * 0.1))
+
+
 func kick() -> void:
 	_kick = 1.0
 
@@ -70,10 +77,26 @@ func flash() -> void:
 	_flash_mesh.visible = true
 
 
+## Tips the gun down and back up over `seconds`.
+func play_reload(seconds: float) -> void:
+	_reload_time = maxf(seconds, 0.1)
+	_reload_t = 0.0
+
+
 func _process(delta: float) -> void:
 	_kick = maxf(0.0, _kick - delta * 8.0)
+	var dip := 0.0
+	if _reload_t >= 0.0:
+		_reload_t += delta
+		var p := _reload_t / _reload_time
+		if p >= 1.0:
+			_reload_t = -1.0
+		else:
+			dip = sin(p * PI)
 	if _rig != null:
 		_rig.position.z = -_kick * 0.04
+		_rig.position.y = -dip * 0.08
+		_rig.rotation.x = dip * 0.5
 	if _flash_left > 0.0:
 		_flash_left -= delta
 		if _flash_left <= 0.0:

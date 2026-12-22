@@ -4,7 +4,8 @@ class_name BuildingInterior
 ## city_view turns them into meshes and colliders.
 ## Each building gets one doorway on a side that faces walkable ground (door_side). Walls are 0.3 m thick,
 ## the doorway is 2.0 m wide and 2.4 m high, and the room is at most 4 m tall. Taller buildings keep a solid cap above it.
-## Not yet: windows, stairs, several rooms, doors that open and close, furniture variety, NPCs going inside.
+## Each room that is wide enough has a window on each wall without the doorway: a closed glass pane, 1.2 m wide.
+## Not yet: stairs and a second floor, several rooms, doors that open and close, NPCs going inside.
 ## Nav still treats buildings as solid, so NPCs never enter.
 
 const WALL_T := 0.3
@@ -16,6 +17,10 @@ const MIN_HEIGHT := 3.0
 const MIN_HALF := 1.2  # thinner buildings cannot fit a doorway, so they stay solid
 const MIN_HALF_FURNISHED := 1.5
 const MIN_HALF_BED := 2.5
+const WINDOW_W := 1.2
+const WINDOW_SILL := 1.0
+const WINDOW_TOP := 2.2
+const MIN_HALF_WINDOW := 1.5
 const PROBE := 2.5
 
 ## Outward normals for sides 0 (+Z), 1 (-Z), 2 (+X), 3 (-X).
@@ -64,7 +69,10 @@ static func plan(o: Dictionary, side: int) -> Array:
 			line = x + sign_v * (hx - WALL_T / 2.0)
 			centre = z
 			half = hz
-		_wall(parts, along_x, line, centre, half, s == side, wall_top)
+		if s != side and half >= MIN_HALF_WINDOW:
+			_window(parts, along_x, line, centre, half, wall_top)
+		else:
+			_wall(parts, along_x, line, centre, half, s == side, wall_top)
 	# Floor is visual only: the ground collider already sits under it, so there is no lip to climb.
 	parts.append(_part("floor", x, 0.07, z, hx * 2.0, 0.02, hz * 2.0))
 	parts.append(_part("ceiling", x, room_h - SLAB, z, hx * 2.0, SLAB, hz * 2.0))
@@ -99,6 +107,18 @@ static func _wall(parts: Array, along_x: bool, line: float, centre: float, half:
 		_segment(parts, "lintel", along_x, line, centre, DOOR_W, DOOR_H, wall_top - DOOR_H)
 	else:
 		_segment(parts, "wall", along_x, line, centre, half * 2.0, 0.0, wall_top)
+
+
+## Cuts a window into a solid wall: wall beside it, below the sill and above the head, and a glass pane filling the hole.
+static func _window(parts: Array, along_x: bool, line: float, centre: float, half: float, wall_top: float) -> void:
+	var lo := WINDOW_W / 2.0
+	var side_len := half - lo
+	var mid := (half + lo) / 2.0
+	_segment(parts, "wall", along_x, line, centre - mid, side_len, 0.0, wall_top)
+	_segment(parts, "wall", along_x, line, centre + mid, side_len, 0.0, wall_top)
+	_segment(parts, "wall", along_x, line, centre, WINDOW_W, 0.0, WINDOW_SILL)
+	_segment(parts, "wall", along_x, line, centre, WINDOW_W, WINDOW_TOP, wall_top - WINDOW_TOP)
+	_segment(parts, "glass", along_x, line, centre, WINDOW_W, WINDOW_SILL, WINDOW_TOP - WINDOW_SILL)
 
 
 static func _segment(parts: Array, kind: String, along_x: bool, line: float, mid: float, length: float, y0: float, h: float) -> void:

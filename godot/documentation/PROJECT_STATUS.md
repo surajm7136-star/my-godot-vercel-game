@@ -139,3 +139,23 @@ Not done: windows, stairs, several rooms, doors that open and close, varied furn
 Not done: a real firing or punching animation set (the gun kicks and the arm swings, nothing else), a reload animation, shell ejection, impact sparks, a per-weapon sound set (the four shot sounds are shared by category), music, and interior design beyond these rooms. Fists do not hit civilians, because civilians have no health.
 
 Fix found in CI logs: character clothing finishes set `metalness`, which Godot 4 does not have, so the engine ignored it. It is now `metallic`, with a check (116 expected checks). The headless log still shows `ERROR: Parameter "m" is null` from mesh calls in the character test (47 lines, dummy renderer). It was there before this change and has not been traced yet.
+
+## Update: the "not done" items from the last update (2026-12-22, second pass)
+
+| Item | Status | Automated | Device |
+|---|---|---|---|
+| Reload animation (gun tips down and back up over the reload time) | Done | Not tested (needs a scene tree) | Not run |
+| Shell ejection (brass shell arcs out of the gun and lands) | Done | Not tested | Not run |
+| Impact sparks where a bullet hits a surface | Done | Not tested | Not run |
+| Per-weapon sounds (each weapon's shot is built from its own damage, pellets and tone) | Done | Shot parameters compared (1 check) | Not run |
+| Background music (8-second chord loop, started by the first tap) | Done | Loop length (1 check) | Not run. Generation time on a phone not measured |
+| Windows (one 1.2 m glass pane on each wall without the doorway, in rooms 3 m or wider) | Done. Glass is opaque and blocks the player | 2 checks | Not run |
+| Clothing finish fix (`metallic`) | Done | 1 check | Not run |
+| Character test used one model for two appearances; now uses two | Done | Covered by the existing test | Not run |
+
+Still not done:
+- Stairs and a second floor. A walkable ramp needs rotated collision boxes and a hole cut in the ceiling. Nothing here has been run in the engine.
+- NPCs going inside buildings. The navigation grid is headless-tested against the prototype's data, so changing it means regenerating that reference data.
+- "Perfect" architecture. There is no fixed standard to measure against; the rooms are generic.
+- Full animation sets. Only the reload, the fire kick and the punch are animated. There is no walk-with-gun, sprint, or idle set.
+- Device checks: frame rate with the extra meshes, sound on a phone, and the audio start after a tap.

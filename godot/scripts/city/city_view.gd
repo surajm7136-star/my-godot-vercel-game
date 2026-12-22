@@ -18,13 +18,14 @@ const GROUND_TOP := 0.06  # top of the sidewalks, the highest ground surface
 ## Placeholder colours (sRGB hex from the prototype's facade and prop palettes).
 const WALL_HEX := {"glass": 0x33485a, "concrete": 0x9a9a94, "brick": 0x8a4f3f, "stucco": 0xd6c9ad, "industrial": 0x7d8587}
 const KIND_HEX := {"wall": 0xb8b2a6, "tree": 0x3f6b35, "fence": 0x6b7074, "barrier": 0xd9a441, "lamp": 0x3a3d40, "trafficLight": 0x2b2e31, "sign": 0x3a6fa0, "hydrant": 0xc23b2e, "bench": 0x8a6a45, "bin": 0x3f4a3f}
-const INTERIOR_HEX := {"floor": 0x8a8478, "ceiling": 0xd8d2c4, "furniture": 0x7a5c3c, "bed": 0x6d7f9c, "shelf": 0x6b4f33}
+const INTERIOR_HEX := {"floor": 0x8a8478, "ceiling": 0xd8d2c4, "furniture": 0x7a5c3c, "bed": 0x6d7f9c, "shelf": 0x6b4f33, "glass": 0x9fc6d8}
 const DEFAULT_HEX := 0x888888
 
 var city: Dictionary = {}
 var _weapon: WeaponController = null
 var _health: Dictionary = {}
 var _ui = null
+var _music_started: bool = false
 
 
 func _ready() -> void:
@@ -103,6 +104,16 @@ func _on_loot_collected(pickup: LootPickup) -> void:
 		"WEAPON":
 			_weapon.pickup_weapon(pickup.weapon_id)
 	pickup.queue_free()
+
+
+## Background music starts on the first tap or key press, because browsers block audio until then.
+func _input(event: InputEvent) -> void:
+	if _music_started or _weapon == null or _weapon.sfx == null:
+		return
+	var pressed := (event is InputEventScreenTouch or event is InputEventMouseButton or event is InputEventKey) and event.is_pressed()
+	if pressed:
+		_weapon.sfx.start_music()
+		_music_started = true
 
 
 func _health_line() -> String:
