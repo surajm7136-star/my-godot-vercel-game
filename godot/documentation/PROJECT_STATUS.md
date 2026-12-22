@@ -137,3 +137,5 @@ Not done: windows, stairs, several rooms, doors that open and close, varied furn
 | Room furniture: bed (rooms 5 m or wider) and shelf | Yes (`BuildingInterior`) | 2 checks | Not run |
 
 Not done: a real firing or punching animation set (the gun kicks and the arm swings, nothing else), a reload animation, shell ejection, impact sparks, a per-weapon sound set (the four shot sounds are shared by category), music, and interior design beyond these rooms. Fists do not hit civilians, because civilians have no health.
+
+Fix found in CI logs: character clothing finishes set `metalness`, which Godot 4 does not have, so the engine ignored it. It is now `metallic`, with a check (116 expected checks). The headless log still shows `ERROR: Parameter "m" is null` from mesh calls in the character test (47 lines, dummy renderer). It was there before this change and has not been traced yet.

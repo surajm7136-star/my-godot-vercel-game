@@ -27,7 +27,7 @@ const CivilianScript := preload("res://scripts/npcs/civilian.gd")
 
 ## Every _check() call below. If fewer run (for example because a script failed to load),
 ## the run fails instead of passing silently.
-const EXPECTED_CHECKS := 115
+const EXPECTED_CHECKS := 116
 
 var _passes: int = 0
 var _failures: int = 0
@@ -438,3 +438,9 @@ func _test_effects_and_fist() -> void:
 			shelves += 1
 	_check(beds == 1 and shelves == 1, "roomy rooms get a bed and a shelf")
 	_check(BuildingInterior.plan({"x": 0.0, "z": 0.0, "halfX": 2.0, "halfZ": 2.0, "height": 3.5}, 0).filter(func(p): return p["kind"] == "bed").is_empty(), "a bed needs a room at least 5 m across")
+	var finish_key: String = CharacterRules.FINISHES.keys()[0]
+	var probe := CharacterModel.new()
+	var fin: StandardMaterial3D = probe._finished(0x808080, finish_key)
+	var expected_metal: float = CharacterRules.FINISHES[finish_key]["metalness"]
+	probe.free()
+	_check(is_equal_approx(fin.metallic, expected_metal), "character clothing finishes set the material's metallic value")

@@ -223,7 +223,7 @@ func _finished(hex: int, finish: String) -> StandardMaterial3D:
 	var mat := _material(hex, 0.85)
 	var f: Dictionary = CharacterRules.FINISHES[finish]
 	mat.roughness = f["roughness"]
-	mat.metalness = f["metalness"]
+	mat.metallic = f["metalness"]
 	return mat
 
 
