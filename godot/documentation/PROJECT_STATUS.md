@@ -189,3 +189,5 @@ CI for this pass: run 50986373836, RESULT 302 passed, 0 failed, 302 of 302 expec
 | Sound | Output routed to the Master bus and unmuted at start. Impacts, explosions and vehicle hits play sounds. Test confirms every one-shot is audibly loud and the sound pool builds. | Peak level check and pool check added | Not tested on a device | The silence is not yet reproduced. See the note below. |
 
 Silence note: no code path found that mutes effects. Check first on the device: the master volume in Settings (a saved 0 would silence everything), the phone's media volume and silent switch, and a tap on the screen before expecting sound (browsers block audio until a tap).
+
+CI for this pass: run 51046932224, RESULT 306 passed, 0 failed, 306 of 306 expected checks ran, no SCRIPT ERROR; export and deploy succeeded.
