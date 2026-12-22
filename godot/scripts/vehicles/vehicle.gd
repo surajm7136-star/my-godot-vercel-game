@@ -75,7 +75,7 @@ func _physics_process(delta: float) -> void:
 	var steer := 0.0
 	var climb := 0.0
 	if driver_on:
-		var mv := GameInput.get_move_vector()
+		var mv: Vector2 = get_node("/root/GameInput").get_move_vector()
 		throttle = mv.y
 		steer = mv.x
 		if Input.is_action_pressed("jump"):
