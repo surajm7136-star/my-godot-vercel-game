@@ -161,3 +161,15 @@ Still not done:
 - Device checks: frame rate with the extra meshes, sound on a phone, and the audio start after a tap.
 
 Null-parameter log lines (47): still present after the bald test used its own model, so that was not the cause. They are printed when the test sets `material_override` on primitive meshes under the headless dummy renderer. This is a test-environment message. The game's real renderer is not affected, but it has not been confirmed on a device. Not treated as a failure: the run passes, and CI fails on SCRIPT ERROR only.
+
+## Vehicles, destruction helpers and sound pass
+
+| System | Implemented | Automated tests | Editor/Android | Notes |
+|---|---|---|---|---|
+| Vehicles: motorbike, car, helicopter, fighter jet | Yes: boxed models, enter/exit with E or USE, drive with the move stick, aircraft climb with jump and descend with crouch, camera follows the vehicle | Pure driving rules (speed, steering, reverse, altitude ceiling, crash damage): 20 checks in `_test_vehicles_and_destruction` | Not tested | Spawned at six reachable ground spots. An aircraft cannot be left above 1 m. Wrecked vehicles drop the driver at the city spawn height. |
+| Destruction of vehicles | Yes: bullets and punches damage vehicles, crashes at speed damage them, wrecks throw debris and go silent | Health and debris rules tested | Not tested | |
+| Destruction of buildings, walls and props | **Not done.** `destructible.gd` holds the health rules and the debris call, but obstacles are still one merged body, so nothing in the city breaks yet. | Health rules tested only | Not tested | Needs one body per obstacle, which changes the navigation data. |
+| Multi-storey buildings with floors and stairs | **Not done.** | — | — | Planned as a second storey with a ramp. |
+| Sound effects | Yes: shots per weapon, fist, reload, pickups, glass, impact, explosion, footsteps, horn, door, engine, rotor and jet loops, music | Every effect non-empty and within range; loops exactly one second; music length exact | Not tested | Synthesised in code. Loudness and pitch have not been heard on a device. |
+
+Known gaps in this pass: the horn and door sounds have no triggers yet; the footstep and glass sounds are not played by gameplay; vehicles are not tested for collision with civilians; there is no touch button for exit other than USE.

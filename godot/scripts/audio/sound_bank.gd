@@ -1,11 +1,13 @@
 extends RefCounted
 class_name SoundBank
-## Procedural sound effects and music. Everything is synthesised from noise and sine tones when it is first
-## needed, so the project ships no audio files. Samples are floats in -1..1 at RATE; to_pcm16() converts them
-## for AudioStreamWAV.
+## Procedural sound effects and music. Everything is synthesised from noise and sine tones when first needed,
+## so the project ships no audio files. Samples are floats in -1..1 at RATE; to_pcm16() converts them for AudioStreamWAV.
+## LOOP_KINDS are one-second engine and rotor loops built from whole-number frequencies, so they repeat without a click.
 
 const RATE := 22050
-const KINDS := ["shot_pistol", "shot_rifle", "shot_shotgun", "shot_sniper", "fist", "empty", "reload", "pickup", "heal"]
+const KINDS := ["shot_pistol", "shot_rifle", "shot_shotgun", "shot_sniper", "fist", "empty", "reload", "pickup", "heal",
+	"glass", "impact", "boom", "step", "horn", "door"]
+const LOOP_KINDS := ["engine_car", "engine_bike", "rotor", "jet"]
 
 const MUSIC_SECONDS := 8.0
 ## Four chords (Am, F, C, G) with a bass note each. Each chord fades in and out, so the loop is seamless.
@@ -34,6 +36,26 @@ static func samples(kind: String) -> PackedFloat32Array:
 			return _chime(0.22, [660.0, 990.0])
 		"heal":
 			return _chime(0.35, [392.0, 523.0, 659.0])
+		"glass":
+			return _tinkle(rng, 0.45)
+		"impact":
+			return _impact(rng)
+		"boom":
+			return _boom(rng)
+		"step":
+			return _step(rng)
+		"horn":
+			return _horn()
+		"door":
+			return _door(rng)
+		"engine_car":
+			return _loop(55.0, 6, 1.0)
+		"engine_bike":
+			return _loop(80.0, 5, 0.8)
+		"rotor":
+			return _loop(12.0, 8, 0.5)
+		"jet":
+			return _loop(97.0, 8, 0.4)
 	return PackedFloat32Array()
 
 
@@ -138,4 +160,82 @@ static func _chime(dur: float, freqs: Array) -> PackedFloat32Array:
 		var local := t - idx * segment
 		var f: float = freqs[idx]
 		out[i] = sin(TAU * f * t) * exp(-local * 10.0) * 0.5
+	return out
+
+
+## Glass: three bright tones that ring and fade, over a short splinter of noise.
+static func _tinkle(rng: SeededRng, dur: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(int(dur * RATE))
+	for i in out.size():
+		var t := float(i) / RATE
+		var v := 0.0
+		for f in [2400.0, 3100.0, 3900.0]:
+			v += sin(TAU * f * t) * exp(-t * 18.0)
+		v = v * 0.25 + (rng.next_float() * 2.0 - 1.0) * exp(-t * 120.0) * 0.3
+		out[i] = clampf(v, -1.0, 1.0)
+	return out
+
+
+static func _impact(rng: SeededRng) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(int(0.15 * RATE))
+	for i in out.size():
+		var t := float(i) / RATE
+		var v := sin(TAU * 160.0 * t) * exp(-t * 40.0) * 0.7 + (rng.next_float() * 2.0 - 1.0) * exp(-t * 90.0) * 0.6
+		out[i] = clampf(v, -1.0, 1.0)
+	return out
+
+
+## Explosion or collapse: a long low rumble with a noisy front.
+static func _boom(rng: SeededRng) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(int(1.4 * RATE))
+	for i in out.size():
+		var t := float(i) / RATE
+		var v := (rng.next_float() * 2.0 - 1.0) * exp(-t * 3.5) * 0.8 + sin(TAU * 55.0 * t) * exp(-t * 2.5) * 0.9
+		out[i] = clampf(v, -1.0, 1.0)
+	return out
+
+
+static func _step(rng: SeededRng) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(int(0.1 * RATE))
+	for i in out.size():
+		var t := float(i) / RATE
+		var v := (rng.next_float() * 2.0 - 1.0) * exp(-t * 80.0) * 0.35 + sin(TAU * 90.0 * t) * exp(-t * 60.0) * 0.3
+		out[i] = clampf(v, -1.0, 1.0)
+	return out
+
+
+static func _horn() -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(int(0.7 * RATE))
+	for i in out.size():
+		var t := float(i) / RATE
+		var env := minf(1.0, t * 40.0) * (1.0 if t < 0.6 else exp(-(t - 0.6) * 30.0))
+		out[i] = clampf((sin(TAU * 415.0 * t) + sin(TAU * 523.0 * t)) * 0.25 * env, -1.0, 1.0)
+	return out
+
+
+static func _door(rng: SeededRng) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(int(0.08 * RATE))
+	for i in out.size():
+		var t := float(i) / RATE
+		var v := sin(TAU * 400.0 * t) * exp(-t * 60.0) * 0.5 + (rng.next_float() * 2.0 - 1.0) * exp(-t * 120.0) * 0.4
+		out[i] = clampf(v, -1.0, 1.0)
+	return out
+
+
+## One second of harmonics of base_hz. Whole-number frequencies make the loop repeat exactly.
+static func _loop(base_hz: float, harmonics: int, slope: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(RATE)
+	for i in out.size():
+		var t := float(i) / RATE
+		var v := 0.0
+		for k in range(1, harmonics + 1):
+			v += sin(TAU * base_hz * k * t) / pow(float(k), slope)
+		out[i] = clampf(v * 0.6, -1.0, 1.0)
 	return out

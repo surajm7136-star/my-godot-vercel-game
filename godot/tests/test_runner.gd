@@ -27,7 +27,7 @@ const CivilianScript := preload("res://scripts/npcs/civilian.gd")
 
 ## Every _check() call below. If fewer run (for example because a script failed to load),
 ## the run fails instead of passing silently.
-const EXPECTED_CHECKS := 120
+const EXPECTED_CHECKS := 140
 
 var _passes: int = 0
 var _failures: int = 0
@@ -54,6 +54,7 @@ func _init() -> void:
 	_test_weapon_catalog()
 	_test_facing_and_rooms()
 	_test_effects_and_fist()
+	_test_vehicles_and_destruction()
 	_test_settings_sanitising()
 	_test_project_gravity()
 	print("RESULT: %d passed, %d failed, %d of %d expected checks ran" % [_passes, _failures, _passes + _failures, EXPECTED_CHECKS + _reference_total()])
@@ -405,6 +406,36 @@ func _test_facing_and_rooms() -> void:
 
 
 ## Fist as the default, procedural sound effects, the bullet streak's placement, and room furniture.
+func _test_vehicles_and_destruction() -> void:
+	print("vehicle driving rules, destruction health and loop sounds")
+	var car: Dictionary = VehicleRules.CATALOG["car"]
+	var heli: Dictionary = VehicleRules.CATALOG["helicopter"]
+	_check(is_equal_approx(VehicleRules.next_speed(0.0, 1.0, car, 1.0), 8.0), "a car accelerates from rest at its accel rate")
+	_check(is_equal_approx(VehicleRules.next_speed(19.9, 1.0, car, 10.0), 20.0), "a car stops at its max speed")
+	_check(is_equal_approx(VehicleRules.next_speed(10.0, 0.0, car, 0.5), 5.0), "a car with no throttle brakes")
+	_check(is_equal_approx(VehicleRules.next_speed(5.0, -1.0, car, 0.1), 4.0), "reversing brakes first, then heads to the reverse speed")
+	_check(is_equal_approx(VehicleRules.next_heading(0.0, 1.0, 0.0, car, 1.0), 0.0), "a parked vehicle does not turn")
+	_check(is_equal_approx(VehicleRules.next_heading(0.0, 1.0, 6.0, car, 0.1), -0.18), "steering turns a moving car at its turn rate")
+	_check(is_equal_approx(VehicleRules.next_heading(0.0, 1.0, -6.0, car, 0.1), 0.18), "a reversing car turns the other way")
+	_check(VehicleRules.forward_of(0.0).is_equal_approx(Vector3(0.0, 0.0, -1.0)), "heading 0 faces -Z, the way the models are built")
+	_check(is_equal_approx(VehicleRules.next_altitude(59.9, 1.0, heli, 1.0), 60.0), "a helicopter stops at its ceiling")
+	_check(is_equal_approx(VehicleRules.next_altitude(0.5, -1.0, heli, 1.0), 0.0), "a helicopter stops at the ground")
+	_check(is_equal_approx(VehicleRules.crash_damage(4.0), 0.0), "a slow bump does no crash damage")
+	_check(is_equal_approx(VehicleRules.crash_damage(16.0), 40.0), "a fast crash does damage in proportion to speed over the threshold")
+	_check(is_equal_approx(Destructible.after_damage(30.0, 50.0), 0.0), "destruction health never goes below zero")
+	_check(is_equal_approx(Destructible.max_health_for("glass", 0.0), 30.0), "glass is the most fragile kind")
+	_check(is_equal_approx(Destructible.max_health_for("building", 10.0), 580.0), "a building's health grows with its height")
+	_check(Destructible.debris_count(Vector3.ONE) == 4, "small objects throw at least 4 debris pieces")
+	_check(Destructible.debris_count(Vector3.ONE * 100.0) == 18, "large objects throw at most 18 debris pieces")
+	_check(SoundBank.to_pcm16(PackedFloat32Array([0.0, 1.0, -1.0])).size() == 6, "PCM16 output is two bytes per sample")
+	_check(SoundBank.music_loop().size() == int(SoundBank.MUSIC_SECONDS * SoundBank.RATE), "the music loop is exactly its stated length")
+	var loops_ok := true
+	for kind in SoundBank.LOOP_KINDS:
+		if SoundBank.samples(kind).size() != SoundBank.RATE:
+			loops_ok = false
+	_check(loops_ok, "every engine and rotor loop is exactly one second, so it repeats cleanly")
+
+
 func _test_effects_and_fist() -> void:
 	print("fist, sound effects, bullet streak and room furniture")
 	var fist: Dictionary = WeaponCatalog.MELEE[WeaponCatalog.FIST_ID]

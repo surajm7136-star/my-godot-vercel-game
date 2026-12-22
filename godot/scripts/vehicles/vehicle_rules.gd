@@ -1,0 +1,44 @@
+extends RefCounted
+class_name VehicleRules
+## Vehicle catalogue and the pure driving rules. Placeholder tuning, not balance.
+## Ground vehicles stay on the ground. Air vehicles climb and descend between min_alt and max_alt.
+## Headings are yaw in radians: heading 0 faces -Z, the way the models are built.
+
+const CATALOG := {
+	"bike": {"name": "Motorbike", "air": false, "max_speed": 16.0, "reverse": 4.0, "accel": 9.0, "brake": 12.0, "turn_rate": 2.6, "health": 220.0, "colour": 0x2d3a4a},
+	"car": {"name": "Car", "air": false, "max_speed": 20.0, "reverse": 6.0, "accel": 8.0, "brake": 10.0, "turn_rate": 1.8, "health": 600.0, "colour": 0x8a2b2b},
+	"helicopter": {"name": "Helicopter", "air": true, "max_speed": 22.0, "reverse": 8.0, "accel": 8.0, "brake": 6.0, "turn_rate": 1.4, "climb": 6.0, "min_alt": 0.0, "max_alt": 60.0, "health": 500.0, "colour": 0x4d5a3a},
+	"jet": {"name": "Fighter jet", "air": true, "max_speed": 48.0, "reverse": 0.0, "accel": 18.0, "brake": 8.0, "turn_rate": 1.0, "climb": 10.0, "min_alt": 3.0, "max_alt": 120.0, "health": 400.0, "colour": 0x5e6670},
+}
+
+
+static func forward_of(heading: float) -> Vector3:
+	return Vector3(-sin(heading), 0.0, -cos(heading))
+
+
+## Throttle is -1..1. Positive throttle accelerates toward max speed, negative toward reverse speed.
+## Zero throttle, or a change of direction, brakes.
+static func next_speed(speed: float, throttle: float, spec: Dictionary, dt: float) -> float:
+	var target := 0.0
+	if throttle > 0.01:
+		target = throttle * float(spec["max_speed"])
+	elif throttle < -0.01:
+		target = throttle * float(spec["reverse"])
+	var braking := absf(speed) > 0.01 and (absf(target) < 0.01 or signf(target) != signf(speed))
+	var rate := float(spec["brake"]) if braking else float(spec["accel"])
+	return move_toward(speed, target, rate * dt)
+
+
+## Steering turns only a moving vehicle. A reversing vehicle turns the other way, as a car does.
+static func next_heading(heading: float, steer: float, speed: float, spec: Dictionary, dt: float) -> float:
+	var grip := clampf(absf(speed) / (float(spec["max_speed"]) * 0.3), 0.0, 1.0)
+	return heading - steer * float(spec["turn_rate"]) * grip * signf(speed) * dt
+
+
+static func next_altitude(altitude: float, climb: float, spec: Dictionary, dt: float) -> float:
+	return clampf(altitude + climb * float(spec["climb"]) * dt, float(spec["min_alt"]), float(spec["max_alt"]))
+
+
+## Damage from a crash: nothing below the crash speed, growing with speed above it.
+static func crash_damage(speed: float) -> float:
+	return maxf(0.0, absf(speed) - 6.0) * 4.0

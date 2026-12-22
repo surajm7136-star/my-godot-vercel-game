@@ -9,6 +9,7 @@ const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 const CAMERA_SCENE := preload("res://scenes/camera/camera_rig.tscn")
 const UI_SCRIPT := preload("res://scripts/ui/ui_root.gd")
 const CITY_SEED := 4242
+const VEHICLE_REACH := 3.5  # metres from the player to the vehicle that E gets into
 const CIVILIAN_COUNT := 8
 const LOOT_EXTRA := 36  # random pickups on top of the generator's 18
 const SPAWN_HEIGHT := 0.3
@@ -26,6 +27,9 @@ var _weapon: WeaponController = null
 var _health: Dictionary = {}
 var _ui = null
 var _music_started: bool = false
+var _player: PlayerController = null
+var _camera_rig: ThirdPersonCamera = null
+var _driving: Vehicle = null
 
 
 func _ready() -> void:
@@ -45,6 +49,8 @@ func _ready() -> void:
 
 	var spawn: Dictionary = city["player_spawns"][0]
 	player.global_position = Vector3(spawn["x"], SPAWN_HEIGHT, spawn["z"])
+	_player = player
+	_camera_rig = camera_rig
 	player.set_camera_rig(camera_rig)
 	camera_rig.set_target(player)
 	player.locomotion_changed.connect(_ui.hud.set_locomotion)
@@ -57,6 +63,71 @@ func _ready() -> void:
 	_health = GameHealth.create(Tuning.PLAYER_MAX_HEALTH)
 	_ui.hud.set_health(_health_line())
 	_spawn_loot()
+	_spawn_vehicles()
+
+
+## Vehicles on reachable ground, one of each kind plus a second bike and car. The spots use their own seed.
+func _spawn_vehicles() -> void:
+	var rng := SeededRng.new(CITY_SEED + 3)
+	var kinds := ["bike", "bike", "car", "car", "helicopter", "jet"]
+	var spots: Array = CityGenerator._pick_points(rng, city["nav"], city["reach"], city["player_spawns"], kinds.size(), 30.0, 12.0)
+	var sfx: Sfx = _weapon.sfx
+	for i in mini(kinds.size(), spots.size()):
+		var v := Vehicle.new()
+		v.setup(kinds[i], sfx)
+		v.position = Vector3(spots[i].x, GROUND_TOP, spots[i].y)
+		v.destroyed.connect(_on_vehicle_destroyed)
+		add_child(v)
+
+
+## E (or the USE button) gets in the nearest working vehicle, or gets out of the one being driven.
+func _process(_delta: float) -> void:
+	if _player == null or not Input.is_action_just_pressed("interact"):
+		return
+	if _driving != null:
+		_exit_vehicle()
+	else:
+		_enter_nearest_vehicle()
+
+
+func _enter_nearest_vehicle() -> void:
+	var best: Vehicle = null
+	var best_d := VEHICLE_REACH
+	for node in get_children():
+		if node is Vehicle and not node.is_wrecked():
+			var d: float = node.global_position.distance_to(_player.global_position)
+			if d < best_d:
+				best_d = d
+				best = node
+	if best == null:
+		return
+	_driving = best
+	best.set_driver(true)
+	_player.process_mode = Node.PROCESS_MODE_DISABLED
+	_player.visible = false
+	_camera_rig.set_target(best)
+
+
+func _exit_vehicle() -> void:
+	var v := _driving
+	if v.spec["air"] and v.global_position.y > 1.0:
+		return  # land first: an aircraft cannot be left in the air
+	var side := v.global_transform.basis.x * 2.0
+	_end_driving(v.global_position + side)
+
+
+func _on_vehicle_destroyed(v: Vehicle) -> void:
+	if v == _driving:
+		_end_driving(Vector3(v.global_position.x, GROUND_TOP + SPAWN_HEIGHT, v.global_position.z))
+
+
+func _end_driving(at: Vector3) -> void:
+	_driving.set_driver(false)
+	_driving = null
+	_player.global_position = at
+	_player.process_mode = Node.PROCESS_MODE_INHERIT
+	_player.visible = true
+	_camera_rig.set_target(_player)
 
 
 ## Background pedestrians, one per enemy spawn point (up to 8). Each has a random appearance from a fixed seed.
