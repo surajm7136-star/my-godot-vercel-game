@@ -173,3 +173,5 @@ Null-parameter log lines (47): still present after the bald test used its own mo
 | Sound effects | Yes: shots per weapon, fist, reload, pickups, glass, impact, explosion, footsteps, horn, door, engine, rotor and jet loops, music | Every effect non-empty and within range; loops exactly one second; music length exact | Not tested | Synthesised in code. Loudness and pitch have not been heard on a device. |
 
 Known gaps in this pass: the horn and door sounds have no triggers yet; the footstep and glass sounds are not played by gameplay; vehicles are not tested for collision with civilians; there is no touch button for exit other than USE.
+
+CI for this pass: run 50986373836, RESULT 302 passed, 0 failed, 302 of 302 expected checks ran, no SCRIPT ERROR; export and deploy succeeded. An earlier run (50986141482) failed on a compile error in `vehicle.gd` (the autoload name was not known to the headless compile) and was fixed in the following commit.
