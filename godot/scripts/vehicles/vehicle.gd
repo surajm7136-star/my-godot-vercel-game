@@ -1,12 +1,13 @@
 extends CharacterBody3D
 class_name Vehicle
-## Drivable vehicle built from boxes and cylinders: motorbike, car, helicopter or fighter jet.
-## Ground vehicles drive and fall with gravity. Air vehicles fly: throttle moves them forward, jump climbs, crouch descends.
+## Drivable vehicle built from boxes, cylinders and spheres: motorbike, car, helicopter or fighter jet.
+## Ground vehicles drive and fall with gravity; Space is the handbrake. Air vehicles fly; Space climbs and C descends.
 ## Only the driver moves a vehicle. A vehicle wrecks when its health runs out.
 
 signal destroyed(vehicle: Vehicle)
 
 const GRAVITY := 20.0
+const GLASS_HEX := 0x18222c
 
 var kind: String = "car"
 var spec: Dictionary = {}
@@ -18,6 +19,7 @@ var driver_on: bool = false
 var _sfx: Sfx = null
 var _engine: AudioStreamPlayer = null
 var _rotor: Node3D = null
+var _tail_rotor: Node3D = null
 var _dead: bool = false
 var _crash_cooldown: float = 0.0
 var _meshes: Array = []
@@ -56,6 +58,11 @@ func is_wrecked() -> bool:
 	return _dead
 
 
+## Where a rider sits, in this vehicle's local space (feet level with the vehicle's seat height).
+func seat_point() -> Vector3:
+	return Vector3(0.0, _seat_height(), 0.0)
+
+
 func set_driver(on: bool) -> void:
 	if _dead:
 		return
@@ -74,15 +81,22 @@ func _physics_process(delta: float) -> void:
 	var throttle := 0.0
 	var steer := 0.0
 	var climb := 0.0
+	var handbrake := false
 	if driver_on:
 		var mv: Vector2 = get_node("/root/GameInput").get_move_vector()
 		throttle = mv.y
 		steer = mv.x
-		if Input.is_action_pressed("jump"):
-			climb += 1.0
-		if Input.is_action_pressed("crouch"):
-			climb -= 1.0
-	speed = VehicleRules.next_speed(speed, throttle, spec, delta)
+		if bool(spec["air"]):
+			if Input.is_action_pressed("jump"):
+				climb += 1.0
+			if Input.is_action_pressed("crouch"):
+				climb -= 1.0
+		else:
+			handbrake = Input.is_action_pressed("jump")
+	if handbrake:
+		speed = VehicleRules.next_handbrake(speed, spec, delta)
+	else:
+		speed = VehicleRules.next_speed(speed, throttle, spec, delta)
 	heading = VehicleRules.next_heading(heading, steer, speed, spec, delta)
 	rotation.y = heading
 	var fwd := VehicleRules.forward_of(heading)
@@ -106,11 +120,13 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	if _rotor != null and (driver_on or altitude > 0.5):
-		_rotor.rotation.y += delta * (10.0 + absf(speed))
+		_rotor.rotation.y += delta * (14.0 + absf(speed) * 0.5)
+	if _tail_rotor != null and (driver_on or altitude > 0.5):
+		_tail_rotor.rotation.x += delta * 30.0
 
 
 ## Damage from a bullet, a punch or a crash. Returns true on the call that wrecks it.
-func take_damage(amount: float, at: Vector3) -> bool:
+func take_damage(amount: float, _at: Vector3) -> bool:
 	if _dead:
 		return false
 	health = maxf(0.0, health - amount)
@@ -118,11 +134,11 @@ func take_damage(amount: float, at: Vector3) -> bool:
 		_sfx.play("impact")
 	if health > 0.0:
 		return false
-	_die(at)
+	_die()
 	return true
 
 
-func _die(_at: Vector3) -> void:
+func _die() -> void:
 	_dead = true
 	driver_on = false
 	if _engine != null:
@@ -168,77 +184,152 @@ func _collision_size() -> Vector3:
 	return Vector3(2.2, 1.6, 5.0)
 
 
+func _seat_height() -> float:
+	match kind:
+		"bike":
+			return 1.0
+		"car":
+			return 0.95
+		"helicopter":
+			return 1.3
+	return 1.1
+
+
+## Motorbike: frame, tank, seat, fork, bars, two spoked wheels, exhaust and headlight.
 func _bike(hex: int) -> void:
-	_add_box(Vector3(0.0, 0.7, 0.1), Vector3(0.2, 0.4, 1.3), 0x333333)
-	_add_box(Vector3(0.0, 0.95, -0.2), Vector3(0.3, 0.25, 0.5), hex)
-	_add_box(Vector3(0.0, 1.0, 0.35), Vector3(0.3, 0.12, 0.6), 0x222222)
-	_add_box(Vector3(0.0, 1.2, -0.55), Vector3(0.7, 0.06, 0.06), 0x111111)
-	_add_wheel(Vector3(0.0, 0.35, -0.7), 0.35, 0.15)
-	_add_wheel(Vector3(0.0, 0.35, 0.7), 0.35, 0.15)
+	_add_box(Vector3(0.0, 0.62, 0.05), Vector3(0.12, 0.12, 1.25), 0x3a3f46)
+	_add_box(Vector3(0.0, 0.98, -0.12), Vector3(0.34, 0.26, 0.58), hex)
+	_add_box(Vector3(0.0, 0.95, 0.42), Vector3(0.3, 0.12, 0.7), 0x1b1b1b)
+	_add_box(Vector3(0.0, 0.8, 0.12), Vector3(0.14, 0.14, 0.6), 0x2a2a2a)
+	_add_box(Vector3(0.0, 1.22, -0.62), Vector3(0.7, 0.05, 0.05), 0x161616)
+	_add_box(Vector3(0.0, 0.7, -0.78), Vector3(0.1, 0.7, 0.1), 0x555b62)
+	_add_cylinder(Vector3(0.22, 0.2, 0.6), 0.05, 0.6, 0x8c9399, "z")
+	_add_wheel(Vector3(0.0, 0.35, -0.72), 0.35, 0.14)
+	_add_wheel(Vector3(0.0, 0.35, 0.72), 0.35, 0.14)
+	_add_sphere(Vector3(0.0, 1.05, -0.9), Vector3(0.12, 0.12, 0.08), 0xfff2c0)
 
 
+## Car: lower body, glass cabin, roof, headlights, tail lights, bumpers and four wheels.
 func _car(hex: int) -> void:
-	_add_box(Vector3(0.0, 0.6, 0.0), Vector3(2.0, 0.8, 4.2), hex)
-	_add_box(Vector3(0.0, 1.3, 0.2), Vector3(1.7, 0.6, 2.0), 0x1a1f24)
+	_add_box(Vector3(0.0, 0.55, 0.0), Vector3(2.0, 0.7, 4.2), hex)
+	_add_box(Vector3(0.0, 1.15, 0.25), Vector3(1.8, 0.55, 2.2), 0x1f2a33)
+	_add_box(Vector3(0.0, 1.45, 0.25), Vector3(1.7, 0.08, 2.0), hex)
+	_add_box(Vector3(-0.92, 1.15, 0.25), Vector3(0.05, 0.4, 1.9), GLASS_HEX)
+	_add_box(Vector3(0.92, 1.15, 0.25), Vector3(0.05, 0.4, 1.9), GLASS_HEX)
+	_add_box(Vector3(0.0, 0.62, -2.12), Vector3(2.1, 0.22, 0.12), 0x222222)
+	_add_box(Vector3(0.0, 0.62, 2.12), Vector3(2.1, 0.22, 0.12), 0x222222)
+	for x in [-0.6, 0.6]:
+		_add_box(Vector3(x, 0.62, -2.12), Vector3(0.36, 0.16, 0.05), 0xfff2c0)
+		_add_box(Vector3(x, 0.62, 2.12), Vector3(0.36, 0.16, 0.05), 0xc0241c)
 	for x in [-0.95, 0.95]:
 		for z in [-1.4, 1.4]:
 			_add_wheel(Vector3(x, 0.4, z), 0.4, 0.3)
-	for x in [-0.6, 0.6]:
-		_add_box(Vector3(x, 0.6, -2.12), Vector3(0.3, 0.2, 0.05), 0xfff2c0)
 
 
+## Helicopter: rounded cabin with a glass bubble, tail boom with tail rotor, skids and a main rotor.
 func _helicopter(hex: int) -> void:
-	_add_box(Vector3(0.0, 1.4, 0.0), Vector3(1.8, 1.4, 2.6), hex)
-	_add_box(Vector3(0.0, 1.3, -1.7), Vector3(1.2, 1.0, 0.8), hex)
-	_add_box(Vector3(0.0, 1.7, 2.2), Vector3(0.4, 0.4, 2.4), hex)
-	_add_box(Vector3(0.0, 2.2, 3.3), Vector3(0.1, 0.9, 0.5), hex)
+	_add_sphere(Vector3(0.0, 1.4, 0.2), Vector3(0.95, 0.85, 1.3), hex)
+	_add_sphere(Vector3(0.0, 1.55, 1.0), Vector3(0.72, 0.6, 0.6), GLASS_HEX)
+	_add_box(Vector3(0.0, 1.55, -1.9), Vector3(0.4, 0.4, 2.8), hex)
+	_add_box(Vector3(0.0, 1.85, -3.1), Vector3(0.12, 0.8, 0.5), hex)
 	for x in [-0.8, 0.8]:
-		_add_box(Vector3(x, 0.2, 0.0), Vector3(0.1, 0.1, 3.0), 0x222222)
+		_add_box(Vector3(x, 0.45, 0.2), Vector3(0.08, 0.08, 2.4), 0x222222)
+		_add_box(Vector3(x * 0.8, 0.7, 0.8), Vector3(0.06, 0.5, 0.06), 0x222222)
+		_add_box(Vector3(x * 0.8, 0.7, -0.4), Vector3(0.06, 0.5, 0.06), 0x222222)
 	_rotor = Node3D.new()
-	_rotor.position = Vector3(0.0, 2.6, 0.0)
+	_rotor.position = Vector3(0.0, 2.25, 0.2)
 	add_child(_rotor)
 	var blade := BoxMesh.new()
-	blade.size = Vector3(6.0, 0.05, 0.3)
+	blade.size = Vector3(6.4, 0.04, 0.32)
 	for angle in [0.0, PI / 2.0]:
 		var mi := MeshInstance3D.new()
 		mi.mesh = blade
 		mi.material_override = _mat(0x111111)
 		mi.rotation.y = angle
 		_rotor.add_child(mi)
+	_tail_rotor = Node3D.new()
+	_tail_rotor.position = Vector3(0.14, 1.85, -3.3)
+	add_child(_tail_rotor)
+	var tail_blade := BoxMesh.new()
+	tail_blade.size = Vector3(0.04, 0.9, 0.12)
+	var tb := MeshInstance3D.new()
+	tb.mesh = tail_blade
+	tb.material_override = _mat(0x111111)
+	_tail_rotor.add_child(tb)
 
 
+## Fighter jet: swept delta wings, nose cone, canopy, twin intakes, tail fins and an exhaust glow.
 func _jet(hex: int) -> void:
-	_add_box(Vector3(0.0, 1.0, 0.0), Vector3(1.2, 1.0, 6.0), hex)
-	_add_box(Vector3(0.0, 0.95, -3.6), Vector3(0.6, 0.6, 1.2), hex)
-	_add_box(Vector3(0.0, 0.9, 0.2), Vector3(7.0, 0.1, 2.0), hex)
-	_add_box(Vector3(0.0, 1.8, 2.6), Vector3(0.1, 1.4, 1.2), hex)
-	_add_box(Vector3(0.0, 1.2, 2.5), Vector3(3.0, 0.1, 1.0), hex)
-	_add_box(Vector3(0.0, 1.25, -1.0), Vector3(0.9, 0.5, 1.8), 0x1a2a3a)
+	_add_cylinder(Vector3(0.0, 1.0, 0.0), 0.6, 5.6, hex, "z")
+	_add_cone(Vector3(0.0, 1.0, -3.2), 0.6, 1.2, hex)
+	_add_sphere(Vector3(0.0, 1.35, 0.9), Vector3(0.5, 0.35, 0.9), GLASS_HEX)
+	for side in [-1.0, 1.0]:
+		_add_box(Vector3(side * 0.6 * 1.6, 0.9, 0.5), Vector3(2.2, 0.08, 2.4), hex, Vector3(0.0, -side * 0.45, 0.0))
+		_add_box(Vector3(side * 0.8, 1.0, -2.2), Vector3(0.35, 0.8, 0.9), hex, Vector3(0.0, 0.0, side * 0.3))
+		_add_box(Vector3(side * 0.6, 0.85, 1.4), Vector3(0.5, 0.5, 1.6), 0x2a2e33)
+	_add_box(Vector3(0.0, 1.55, -2.2), Vector3(0.1, 0.9, 1.1), hex)
+	_add_sphere(Vector3(0.0, 0.95, 3.0), Vector3(0.25, 0.25, 0.25), 0xffaa33)
 
 
-func _add_box(pos: Vector3, size: Vector3, hex: int) -> void:
+func _add_box(pos: Vector3, size: Vector3, hex: int, rot: Vector3 = Vector3.ZERO) -> void:
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.position = pos
+	mi.rotation = rot
+	mi.material_override = _mat(hex)
+	add_child(mi)
+	_meshes.append(mi)
+
+
+func _add_sphere(pos: Vector3, scale_xyz: Vector3, hex: int) -> void:
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.5
+	mesh.height = 1.0
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.position = pos
+	mi.scale = scale_xyz * 2.0
+	mi.material_override = _mat(hex)
+	add_child(mi)
+	_meshes.append(mi)
+
+
+func _add_cylinder(pos: Vector3, radius: float, length: float, hex: int, axis: String) -> void:
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = radius
+	cyl.bottom_radius = radius
+	cyl.height = length
+	var mi := MeshInstance3D.new()
+	mi.mesh = cyl
+	mi.position = pos
+	if axis == "z":
+		mi.rotation.x = PI / 2.0
+	elif axis == "x":
+		mi.rotation.z = PI / 2.0
+	mi.material_override = _mat(hex)
+	add_child(mi)
+	_meshes.append(mi)
+
+
+func _add_cone(pos: Vector3, radius: float, length: float, hex: int) -> void:
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.0
+	cyl.bottom_radius = radius
+	cyl.height = length
+	var mi := MeshInstance3D.new()
+	mi.mesh = cyl
+	mi.position = pos
+	mi.rotation.x = -PI / 2.0
 	mi.material_override = _mat(hex)
 	add_child(mi)
 	_meshes.append(mi)
 
 
 func _add_wheel(pos: Vector3, radius: float, width: float) -> void:
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = radius
-	cyl.bottom_radius = radius
-	cyl.height = width
-	var mi := MeshInstance3D.new()
-	mi.mesh = cyl
-	mi.position = pos
-	mi.rotation.z = PI / 2.0
-	mi.material_override = _mat(0x202020)
-	add_child(mi)
-	_meshes.append(mi)
+	_add_cylinder(pos, radius, width, 0x1c1c1c, "x")
+	_add_cylinder(pos, radius * 0.55, width + 0.02, 0xb8bec4, "x")
 
 
 func _mat(hex: int) -> StandardMaterial3D:

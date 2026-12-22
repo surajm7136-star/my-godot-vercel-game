@@ -22,9 +22,12 @@ func _ready() -> void:
 		wav.loop_begin = 0
 		wav.loop_end = wav.data.size() / 2
 		_loops[kind] = wav
+	# Make sure the output bus is audible and that every player sends to it.
+	AudioServer.set_bus_mute(AudioServer.get_bus_index("Master"), false)
 	for i in POOL_SIZE:
 		var player := AudioStreamPlayer.new()
 		player.volume_db = -3.0
+		player.bus = "Master"
 		add_child(player)
 		_players.append(player)
 

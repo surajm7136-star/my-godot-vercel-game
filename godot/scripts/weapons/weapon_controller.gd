@@ -194,7 +194,7 @@ func _punch() -> void:
 	var collider = hit.get("collider")
 	if collider is EnemyTarget:
 		collider.take_hit(int(fist["damage"]))
-	elif collider is Vehicle:
+	elif collider is Vehicle or collider is Destructible:
 		collider.take_damage(float(fist["damage"]), hit.get("position"))
 
 
@@ -227,7 +227,7 @@ func _fire(id: String, def: Dictionary) -> void:
 			var collider = hit.get("collider")
 			if collider is EnemyTarget:
 				collider.take_hit(int(def["damage"]))
-			elif collider is Vehicle:
+			elif collider is Vehicle or collider is Destructible:
 				collider.take_damage(float(def["damage"]), end)
 				Effects.sparks(get_parent(), end)
 			else:

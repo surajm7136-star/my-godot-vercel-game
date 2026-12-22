@@ -26,6 +26,7 @@ var _aim_target: float = 0.0
 var _punch_t: float = -1.0  # progress through a punch, -1 when idle
 var _arm_len: float = 0.6  # shoulder to hand, used to place the gun
 var _torso_mid: float = 1.0
+var _seated: bool = false  # sitting on a vehicle: legs forward, no walk cycle
 var _chest_d: float = 0.1
 
 
@@ -63,7 +64,19 @@ func _process(delta: float) -> void:
 	_set_pivot("elbowR", elbow_r)
 	if _held != null:
 		_held.rotation.x = -arm_r  # keeps the gun level while the arm moves
-	position.y = absf(sin(_phase)) * 0.03 * blend
+	if _seated:
+		_set_pivot("hipL", -1.5)
+		_set_pivot("hipR", -1.5)
+		_set_pivot("kneeL", 1.5)
+		_set_pivot("kneeR", 1.5)
+		position.y = 0.0
+	else:
+		position.y = absf(sin(_phase)) * 0.03 * blend
+
+
+## Sitting on a vehicle (true) or standing and walking (false). Sitting legs go forward with the knees bent back.
+func set_seated(on: bool) -> void:
+	_seated = on
 
 
 ## Puts a gun in the right hand (null for none) and a gun on the back (null for none). Held guns raise the arm.
@@ -143,6 +156,7 @@ func apply(input: Dictionary) -> void:
 		var knee := Node3D.new()
 		knee.position = Vector3(0.0, -d["thighLen"], 0.0)
 		hip.add_child(knee)
+		_pivots["knee" + side] = knee
 		_cylinder(Vector3(0.0, -d["shinLen"] / 2.0, 0.0), leg_r * 0.9, d["shinLen"], skin if legs_short else bottom, knee)
 		_box(Vector3(0.0, -d["shinLen"], leg_r * 1.1), Vector3(leg_r * 2.0, d["footH"] * 2.0, leg_r * 4.4), shoes, knee)
 

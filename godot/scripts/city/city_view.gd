@@ -1,15 +1,17 @@
 extends Node3D
 ## City view (P6). Builds the P5 city data as boxes with collision, plus the P6 ground and road rectangles.
-## Buildings with room for a doorway are hollowed into one-storey rooms (BuildingInterior). Other obstacles stay solid.
+## Every building, wall and prop is its own Destructible body with health: shots and punches damage it, and at zero it
+## falls apart into debris. Buildings with room for a doorway are hollowed into one-storey rooms (BuildingInterior).
 ## Opened from the title page with ?map=city (web) or --map=city (desktop). The default Stage 1 level is unchanged.
-## Loot (ammo, medkits, weapons) is scattered over reachable ground. Placeholder only: flat vertex colours,
-## no facade textures, no shadows. Not yet tested on a phone.
+## Loot (ammo, medkits, weapons) and vehicles are scattered over reachable ground. Placeholder only: flat vertex colours,
+## no facade textures, no shadows. Second floors are not built yet. Not yet tested on a phone.
 
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 const CAMERA_SCENE := preload("res://scenes/camera/camera_rig.tscn")
 const UI_SCRIPT := preload("res://scripts/ui/ui_root.gd")
 const CITY_SEED := 4242
 const VEHICLE_REACH := 3.5  # metres from the player to the vehicle that E gets into
+const SEAT_HIP_HEIGHT := 0.9  # hip height of the character model, so a rider's hips sit on the seat
 const CIVILIAN_COUNT := 8
 const LOOT_EXTRA := 36  # random pickups on top of the generator's 18
 const SPAWN_HEIGHT := 0.3
@@ -30,6 +32,8 @@ var _music_started: bool = false
 var _player: PlayerController = null
 var _camera_rig: ThirdPersonCamera = null
 var _driving: Vehicle = null
+var _saved_layer: int = 1
+var _saved_mask: int = 1
 
 
 func _ready() -> void:
@@ -66,7 +70,7 @@ func _ready() -> void:
 	_spawn_vehicles()
 
 
-## Vehicles on reachable ground, one of each kind plus a second bike and car. The spots use their own seed.
+## Vehicles on reachable ground: two bikes, two cars, a helicopter and a fighter jet. The spots use their own seed.
 func _spawn_vehicles() -> void:
 	var rng := SeededRng.new(CITY_SEED + 3)
 	var kinds := ["bike", "bike", "car", "car", "helicopter", "jet"]
@@ -81,13 +85,17 @@ func _spawn_vehicles() -> void:
 
 
 ## E (or the USE button) gets in the nearest working vehicle, or gets out of the one being driven.
+## While driving, the rider is seated on the vehicle and follows it.
 func _process(_delta: float) -> void:
-	if _player == null or not Input.is_action_just_pressed("interact"):
+	if _player == null:
 		return
 	if _driving != null:
-		_exit_vehicle()
-	else:
-		_enter_nearest_vehicle()
+		_seat_rider()
+	if Input.is_action_just_pressed("interact"):
+		if _driving != null:
+			_exit_vehicle()
+		else:
+			_enter_nearest_vehicle()
 
 
 func _enter_nearest_vehicle() -> void:
@@ -103,14 +111,27 @@ func _enter_nearest_vehicle() -> void:
 		return
 	_driving = best
 	best.set_driver(true)
-	_player.process_mode = Node.PROCESS_MODE_DISABLED
-	_player.visible = false
+	# The rider stops walking and stops colliding with the vehicle they sit in.
+	_saved_layer = _player.collision_layer
+	_saved_mask = _player.collision_mask
+	_player.collision_layer = 0
+	_player.collision_mask = 0
+	_player.set_physics_process(false)
+	(_player.model as CharacterModel).set_seated(true)
 	_camera_rig.set_target(best)
+	_seat_rider()
+
+
+func _seat_rider() -> void:
+	var v := _driving
+	var seat := v.global_transform * v.seat_point()
+	var basis := v.global_transform.basis.rotated(Vector3.UP, PI)  # the model faces +Z, the vehicle faces -Z
+	_player.global_transform = Transform3D(basis, seat - Vector3.UP * SEAT_HIP_HEIGHT)
 
 
 func _exit_vehicle() -> void:
 	var v := _driving
-	if v.spec["air"] and v.global_position.y > 1.0:
+	if bool(v.spec["air"]) and v.global_position.y > 1.0:
 		return  # land first: an aircraft cannot be left in the air
 	var side := v.global_transform.basis.x * 2.0
 	_end_driving(v.global_position + side)
@@ -124,9 +145,11 @@ func _on_vehicle_destroyed(v: Vehicle) -> void:
 func _end_driving(at: Vector3) -> void:
 	_driving.set_driver(false)
 	_driving = null
-	_player.global_position = at
-	_player.process_mode = Node.PROCESS_MODE_INHERIT
-	_player.visible = true
+	(_player.model as CharacterModel).set_seated(false)
+	_player.collision_layer = _saved_layer
+	_player.collision_mask = _saved_mask
+	_player.set_physics_process(true)
+	_player.global_transform = Transform3D(Basis(), at)
 	_camera_rig.set_target(_player)
 
 
@@ -224,10 +247,9 @@ func _build_ground() -> void:
 	add_child(body)
 
 
-## Buildings, props and walls: one visual mesh and one StaticBody3D. Enterable buildings become rooms.
+## Buildings, walls and props: each one is its own Destructible body with its own mesh, so it can be damaged and
+## destroyed alone. Enterable buildings become rooms built from BuildingInterior parts.
 func _build_objects() -> void:
-	var visual := CityMeshBuilder.new()
-	var body := StaticBody3D.new()
 	var obstacles: Array = city["obstacle_list"]
 	var specs: Array = city["building_specs"]
 	var nav: Dictionary = city["nav"]
@@ -235,8 +257,14 @@ func _build_objects() -> void:
 	var rooms := 0
 	for i in obstacles.size():
 		var o: Dictionary = obstacles[i]
+		var obstacle_kind: String = o["kind"]
+		var height: float = o["height"]
+		var size := Vector3(o["halfX"] * 2.0, height, o["halfZ"] * 2.0)
+		var visual := CityMeshBuilder.new()
+		var body := Destructible.new()
 		var colour: Color
-		if o["kind"] == "building":
+		var built_rooms := false
+		if obstacle_kind == "building":
 			var spec: Dictionary = specs[i]
 			var base := _hex(WALL_HEX.get(spec["style"], DEFAULT_HEX))
 			var tint: Array = spec["tint"]
@@ -244,19 +272,34 @@ func _build_objects() -> void:
 			var parts := BuildingInterior.plan(o, BuildingInterior.door_side(o, nav, reach))
 			if not parts.is_empty():
 				rooms += 1
+				built_rooms = true
 				for p in parts:
 					_add_part(visual, body, p, colour)
-				continue
 		else:
-			colour = _hex(KIND_HEX.get(o["kind"], DEFAULT_HEX))
-		_add_box(visual, body, o["x"], 0.0, o["z"], o["halfX"] * 2.0, o["height"], o["halfZ"] * 2.0, colour, false, true)
-
+			colour = _hex(KIND_HEX.get(obstacle_kind, DEFAULT_HEX))
+		if not built_rooms:
+			_add_box(visual, body, o["x"], 0.0, o["z"], size.x, height, size.z, colour, false, true)
+		var kind_name := obstacle_kind if obstacle_kind == "building" or obstacle_kind == "wall" else "prop"
+		body.setup(kind_name, Destructible.max_health_for(kind_name, height), size, Vector3(o["x"], 0.0, o["z"]), colour)
+		var mi := MeshInstance3D.new()
+		mi.mesh = visual.to_array_mesh()
+		mi.material_override = _vertex_material()
+		body.add_visual(mi)
+		body.hit.connect(_on_object_hit)
+		body.destroyed.connect(_on_object_destroyed)
+		add_child(body)
 	city["rooms"] = rooms
-	var mesh_instance := MeshInstance3D.new()
-	mesh_instance.mesh = visual.to_array_mesh()
-	mesh_instance.material_override = _vertex_material()
-	add_child(mesh_instance)
-	add_child(body)
+
+
+func _on_object_hit(_at: Vector3, _kind: String) -> void:
+	if _weapon != null and _weapon.sfx != null:
+		_weapon.sfx.play("impact")
+
+
+func _on_object_destroyed(_at: Vector3, kind: String) -> void:
+	if _weapon == null or _weapon.sfx == null:
+		return
+	_weapon.sfx.play("boom" if kind == "building" or kind == "wall" else "impact")
 
 
 ## One interior part from BuildingInterior.plan. Floors are visual only; everything else also collides.

@@ -175,3 +175,17 @@ Null-parameter log lines (47): still present after the bald test used its own mo
 Known gaps in this pass: the horn and door sounds have no triggers yet; the footstep and glass sounds are not played by gameplay; vehicles are not tested for collision with civilians; there is no touch button for exit other than USE.
 
 CI for this pass: run 50986373836, RESULT 302 passed, 0 failed, 302 of 302 expected checks ran, no SCRIPT ERROR; export and deploy succeeded. An earlier run (50986141482) failed on a compile error in `vehicle.gd` (the autoload name was not known to the headless compile) and was fixed in the following commit.
+
+## Vehicle controls, rider seat, destruction and sound fixes
+
+| System | Implemented | Automated tests | Editor/Android | Notes |
+|---|---|---|---|---|
+| Vehicle controls | Ground: W throttle, S brake then reverse, A/D steer, Space handbrake. Air: W throttle, A/D turn, Space climb, C descend. E gets in or out. | Handbrake rule and driving rules tested | Not tested | Touch uses the same actions through the stick, JUMP and CROUCH buttons. |
+| Vehicle speed | Raised: bike 26, car 34, helicopter 32, jet 80 (m/s, placeholder tuning) | Car speed rules tested | Not tested | Tuning only; not balanced. |
+| Vehicle design | More detail: bike frame, seat, spoked wheels; car glass cabin, lights, bumpers; helicopter canopy, skids, spinning tail rotor; jet wings, intakes and canopy | Not testable headless | Not tested | Shapes are still boxes, cylinders and spheres. |
+| Rider on the vehicle | The character sits on the vehicle at its seat, with legs forward and knees bent. It stays visible and follows the vehicle. | Not testable headless | Not tested | Sitting pose is set on the hip and knee pivots. |
+| Destruction of buildings, walls and props | Yes: each building, wall and prop is its own body with health. Bullets and punches damage it; at zero it loses collision and throws debris. | Health rules tested (buildings grow with height, walls tough, small props light) | Not tested | Destroyed objects stay in the navigation grid, so NPC paths still go through them. Roughly one body per obstacle, so draw calls and memory on a phone are unmeasured. |
+| Multi-storey buildings with floors and stairs | **Not done.** The planner has no rotated collision, which a ramp needs, and the footprint of most buildings has not been surveyed for ramp room. | — | — | Next step. |
+| Sound | Output routed to the Master bus and unmuted at start. Impacts, explosions and vehicle hits play sounds. Test confirms every one-shot is audibly loud and the sound pool builds. | Peak level check and pool check added | Not tested on a device | The silence is not yet reproduced. See the note below. |
+
+Silence note: no code path found that mutes effects. Check first on the device: the master volume in Settings (a saved 0 would silence everything), the phone's media volume and silent switch, and a tap on the screen before expecting sound (browsers block audio until a tap).

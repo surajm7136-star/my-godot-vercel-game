@@ -27,7 +27,7 @@ const CivilianScript := preload("res://scripts/npcs/civilian.gd")
 
 ## Every _check() call below. If fewer run (for example because a script failed to load),
 ## the run fails instead of passing silently.
-const EXPECTED_CHECKS := 140
+const EXPECTED_CHECKS := 144
 
 var _passes: int = 0
 var _failures: int = 0
@@ -410,13 +410,14 @@ func _test_vehicles_and_destruction() -> void:
 	print("vehicle driving rules, destruction health and loop sounds")
 	var car: Dictionary = VehicleRules.CATALOG["car"]
 	var heli: Dictionary = VehicleRules.CATALOG["helicopter"]
-	_check(is_equal_approx(VehicleRules.next_speed(0.0, 1.0, car, 1.0), 8.0), "a car accelerates from rest at its accel rate")
-	_check(is_equal_approx(VehicleRules.next_speed(19.9, 1.0, car, 10.0), 20.0), "a car stops at its max speed")
-	_check(is_equal_approx(VehicleRules.next_speed(10.0, 0.0, car, 0.5), 5.0), "a car with no throttle brakes")
-	_check(is_equal_approx(VehicleRules.next_speed(5.0, -1.0, car, 0.1), 4.0), "reversing brakes first, then heads to the reverse speed")
+	_check(is_equal_approx(VehicleRules.next_speed(0.0, 1.0, car, 1.0), 11.0), "a car accelerates from rest at its accel rate")
+	_check(is_equal_approx(VehicleRules.next_speed(33.9, 1.0, car, 10.0), 34.0), "a car stops at its max speed")
+	_check(is_equal_approx(VehicleRules.next_speed(10.0, 0.0, car, 0.5), 4.0), "a car with no throttle brakes")
+	_check(is_equal_approx(VehicleRules.next_speed(5.0, -1.0, car, 0.1), 3.8), "reversing brakes first, then heads to the reverse speed")
 	_check(is_equal_approx(VehicleRules.next_heading(0.0, 1.0, 0.0, car, 1.0), 0.0), "a parked vehicle does not turn")
-	_check(is_equal_approx(VehicleRules.next_heading(0.0, 1.0, 6.0, car, 0.1), -0.18), "steering turns a moving car at its turn rate")
-	_check(is_equal_approx(VehicleRules.next_heading(0.0, 1.0, -6.0, car, 0.1), 0.18), "a reversing car turns the other way")
+	_check(is_equal_approx(VehicleRules.next_heading(0.0, 1.0, 10.2, car, 0.1), -0.2), "steering turns a moving car at its turn rate")
+	_check(is_equal_approx(VehicleRules.next_heading(0.0, 1.0, -10.2, car, 0.1), 0.2), "a reversing car turns the other way")
+	_check(is_equal_approx(VehicleRules.next_handbrake(10.0, car, 0.1), 6.4), "the handbrake slows a car much faster than braking")
 	_check(VehicleRules.forward_of(0.0).is_equal_approx(Vector3(0.0, 0.0, -1.0)), "heading 0 faces -Z, the way the models are built")
 	_check(is_equal_approx(VehicleRules.next_altitude(59.9, 1.0, heli, 1.0), 60.0), "a helicopter stops at its ceiling")
 	_check(is_equal_approx(VehicleRules.next_altitude(0.5, -1.0, heli, 1.0), 0.0), "a helicopter stops at the ground")
@@ -434,6 +435,19 @@ func _test_vehicles_and_destruction() -> void:
 		if SoundBank.samples(kind).size() != SoundBank.RATE:
 			loops_ok = false
 	_check(loops_ok, "every engine and rotor loop is exactly one second, so it repeats cleanly")
+	_check(is_equal_approx(Destructible.max_health_for("tree", 3.0), 80.0), "small props such as trees and lamps have light health")
+	var quiet_kinds: Array = []
+	for kind in SoundBank.KINDS:
+		var peak := 0.0
+		for v in SoundBank.samples(kind):
+			peak = maxf(peak, absf(v))
+		if peak < 0.05:
+			quiet_kinds.append(kind)
+	_check(quiet_kinds.is_empty(), "every one-shot sound is audibly loud (peak above 0.05), none is silent")
+	var sfx := Sfx.new()
+	sfx._ready()
+	_check(sfx._streams.size() == SoundBank.KINDS.size() and sfx._players.size() == Sfx.POOL_SIZE, "the sound player builds every one-shot stream and an 8-voice pool")
+	sfx.free()
 
 
 func _test_effects_and_fist() -> void:
