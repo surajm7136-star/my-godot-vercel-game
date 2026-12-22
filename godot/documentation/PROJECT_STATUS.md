@@ -191,3 +191,5 @@ CI for this pass: run 50986373836, RESULT 302 passed, 0 failed, 302 of 302 expec
 Silence note: no code path found that mutes effects. Check first on the device: the master volume in Settings (a saved 0 would silence everything), the phone's media volume and silent switch, and a tap on the screen before expecting sound (browsers block audio until a tap).
 
 CI for this pass: run 51046932224, RESULT 306 passed, 0 failed, 306 of 306 expected checks ran, no SCRIPT ERROR; export and deploy succeeded.
+
+Correction: the per-building destruction in the previous commit stopped the world from drawing on the device (blank blue screen, 44 draw calls, only HUD and touch controls visible). It is reverted: buildings, walls and props are one merged mesh again and cannot be destroyed yet. Vehicles remain destructible. The cause of the blank screen has not been confirmed in a browser console. Building destruction needs a device check before it comes back.

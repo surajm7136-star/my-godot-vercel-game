@@ -1,10 +1,10 @@
 extends Node3D
 ## City view (P6). Builds the P5 city data as boxes with collision, plus the P6 ground and road rectangles.
-## Every building, wall and prop is its own Destructible body with health: shots and punches damage it, and at zero it
-## falls apart into debris. Buildings with room for a doorway are hollowed into one-storey rooms (BuildingInterior).
+## Buildings, walls and props are one merged mesh for now. Vehicles are drivable and destructible. Enterable buildings
+## become one-storey rooms (BuildingInterior). Second floors and building destruction are not built yet.
 ## Opened from the title page with ?map=city (web) or --map=city (desktop). The default Stage 1 level is unchanged.
 ## Loot (ammo, medkits, weapons) and vehicles are scattered over reachable ground. Placeholder only: flat vertex colours,
-## no facade textures, no shadows. Second floors are not built yet. Not yet tested on a phone.
+## no facade textures, no shadows. Not yet tested on a phone.
 
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 const CAMERA_SCENE := preload("res://scenes/camera/camera_rig.tscn")
@@ -247,9 +247,11 @@ func _build_ground() -> void:
 	add_child(body)
 
 
-## Buildings, walls and props: each one is its own Destructible body with its own mesh, so it can be damaged and
-## destroyed alone. Enterable buildings become rooms built from BuildingInterior parts.
+## Buildings, walls and props: one visual mesh and one StaticBody3D, as before. Enterable buildings become rooms.
+## Per-object meshes were tried and removed: after that change the whole world stopped drawing on the device.
 func _build_objects() -> void:
+	var visual := CityMeshBuilder.new()
+	var body := StaticBody3D.new()
 	var obstacles: Array = city["obstacle_list"]
 	var specs: Array = city["building_specs"]
 	var nav: Dictionary = city["nav"]
@@ -257,14 +259,8 @@ func _build_objects() -> void:
 	var rooms := 0
 	for i in obstacles.size():
 		var o: Dictionary = obstacles[i]
-		var obstacle_kind: String = o["kind"]
-		var height: float = o["height"]
-		var size := Vector3(o["halfX"] * 2.0, height, o["halfZ"] * 2.0)
-		var visual := CityMeshBuilder.new()
-		var body := Destructible.new()
 		var colour: Color
-		var built_rooms := false
-		if obstacle_kind == "building":
+		if o["kind"] == "building":
 			var spec: Dictionary = specs[i]
 			var base := _hex(WALL_HEX.get(spec["style"], DEFAULT_HEX))
 			var tint: Array = spec["tint"]
@@ -272,35 +268,19 @@ func _build_objects() -> void:
 			var parts := BuildingInterior.plan(o, BuildingInterior.door_side(o, nav, reach))
 			if not parts.is_empty():
 				rooms += 1
-				built_rooms = true
 				for p in parts:
 					_add_part(visual, body, p, colour)
+				continue
 		else:
-			colour = _hex(KIND_HEX.get(obstacle_kind, DEFAULT_HEX))
-		if not built_rooms:
-			_add_box(visual, body, o["x"], 0.0, o["z"], size.x, height, size.z, colour, false, true)
-		var kind_name := obstacle_kind if obstacle_kind == "building" or obstacle_kind == "wall" else "prop"
-		body.setup(kind_name, Destructible.max_health_for(kind_name, height), size, Vector3(o["x"], 0.0, o["z"]), colour)
-		var mi := MeshInstance3D.new()
-		mi.mesh = visual.to_array_mesh()
-		mi.material_override = _vertex_material()
-		body.add_visual(mi)
-		body.hit.connect(_on_object_hit)
-		body.destroyed.connect(_on_object_destroyed)
-		add_child(body)
+			colour = _hex(KIND_HEX.get(o["kind"], DEFAULT_HEX))
+		_add_box(visual, body, o["x"], 0.0, o["z"], o["halfX"] * 2.0, o["height"], o["halfZ"] * 2.0, colour, false, true)
+
 	city["rooms"] = rooms
-
-
-func _on_object_hit(_at: Vector3, _kind: String) -> void:
-	if _weapon != null and _weapon.sfx != null:
-		_weapon.sfx.play("impact")
-
-
-func _on_object_destroyed(_at: Vector3, kind: String) -> void:
-	if _weapon == null or _weapon.sfx == null:
-		return
-	_weapon.sfx.play("boom" if kind == "building" or kind == "wall" else "impact")
-
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.mesh = visual.to_array_mesh()
+	mesh_instance.material_override = _vertex_material()
+	add_child(mesh_instance)
+	add_child(body)
 
 ## One interior part from BuildingInterior.plan. Floors are visual only; everything else also collides.
 func _add_part(visual: CityMeshBuilder, body: StaticBody3D, p: Dictionary, wall_colour: Color) -> void:
