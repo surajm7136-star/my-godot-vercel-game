@@ -9,6 +9,8 @@ class_name CharacterModel
 const _SEGMENTS := 12
 const _STEP_RATE := 2.2  # walk-cycle radians per metre travelled
 const _FULL_SPEED := 3.0  # speed (m/s) at which the swing reaches full amplitude
+const PUNCH_TIME := 0.26  # seconds for one punch
+const HOLD_ANGLE := 1.49  # right arm raised forward when holding a gun, close to horizontal
 
 ## Set to 0 or more to drive the walk cycle directly. Negative means read the parent's velocity.
 var speed_override: float = -1.0
@@ -17,6 +19,14 @@ var appearance: Dictionary = {}
 var _pivots: Dictionary = {}
 var _phase: float = 0.0
 var _smoothed_speed: float = 0.0
+var _held: Node3D = null  # gun in the right hand
+var _back: Node3D = null  # gun carried on the back
+var _aim: float = 0.0
+var _aim_target: float = 0.0
+var _punch_t: float = -1.0  # progress through a punch, -1 when idle
+var _arm_len: float = 0.6  # shoulder to hand, used to place the gun
+var _torso_mid: float = 1.0
+var _chest_d: float = 0.1
 
 
 func _ready() -> void:
@@ -38,10 +48,47 @@ func _process(delta: float) -> void:
 	_set_pivot("hipL", swing)
 	_set_pivot("hipR", -swing)
 	_set_pivot("shoulderL", -swing * 0.8)
-	_set_pivot("shoulderR", swing * 0.8)
 	_set_pivot("elbowL", -0.25 * blend)
-	_set_pivot("elbowR", -0.25 * blend)
+	_aim = lerpf(_aim, _aim_target, 1.0 - exp(-12.0 * delta))
+	var arm_r := lerpf(swing * 0.8, -HOLD_ANGLE, _aim)
+	var elbow_r := lerpf(-0.25 * blend, -0.1, _aim)
+	if _punch_t >= 0.0:
+		_punch_t += delta / PUNCH_TIME
+		if _punch_t >= 1.0:
+			_punch_t = -1.0
+		else:
+			arm_r = -1.3 * sin(_punch_t * PI)
+			elbow_r = -0.15
+	_set_pivot("shoulderR", arm_r)
+	_set_pivot("elbowR", elbow_r)
+	if _held != null:
+		_held.rotation.x = -arm_r  # keeps the gun level while the arm moves
 	position.y = absf(sin(_phase)) * 0.03 * blend
+
+
+## Puts a gun in the right hand (null for none) and a gun on the back (null for none). Held guns raise the arm.
+func set_weapons(held: Node3D, back: Node3D) -> void:
+	if _held != null and _held != held:
+		_held.queue_free()
+	if _back != null and _back != back:
+		_back.queue_free()
+	_held = held
+	_back = back
+	_aim_target = 1.0 if held != null else 0.0
+	if held != null and held.get_parent() == null:
+		(_pivots["shoulderR"] as Node3D).add_child(held)
+		held.position = Vector3(0.0, -_arm_len, 0.0)
+	if back != null:
+		if back.get_parent() == null:
+			add_child(back)
+		back.position = Vector3(0.0, _torso_mid, -_chest_d - 0.08)
+		back.rotation.x = -PI / 2.0
+
+
+## Starts a punch with the right arm. Ignored while one is already running.
+func punch() -> void:
+	if _punch_t < 0.0:
+		_punch_t = 0.0
 
 
 func _measured_speed() -> float:
@@ -65,6 +112,8 @@ func apply(input: Dictionary) -> void:
 		remove_child(child)
 		child.free()
 	_pivots = {}
+	_held = null
+	_back = null
 
 	var a := appearance
 	var d := CharacterRules.compute_body(a)
@@ -105,12 +154,15 @@ func apply(input: Dictionary) -> void:
 
 	# Arms: shoulder pivot > upper arm > elbow pivot > forearm > hand. Sleeves in the top colour.
 	var shoulder_y: float = torso_base + d["torsoLen"] - 0.05 * k
+	_torso_mid = torso_base + d["torsoLen"] * 0.6
+	_chest_d = d["chestHalfD"]
 	var arm_r: float = d["armR"]
 	for sx in [1.0, -1.0]:
 		var side := "L" if sx > 0.0 else "R"
 		var x: float = sx * d["shoulderHalf"]
 		var upper: float = d["upperArmLen"]
 		var fore: float = d["foreArmLen"]
+		_arm_len = upper + fore
 		var shoulder := _pivot("shoulder" + side, Vector3(x, shoulder_y, 0.0), self)
 		_cylinder(Vector3(0.0, -upper / 2.0, 0.0), arm_r, upper, top, shoulder)
 		var elbow := Node3D.new()

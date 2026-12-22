@@ -6,7 +6,12 @@ class_name WeaponCatalog
 ## Not in this catalogue yet: grenades, melee, rocket launchers and attachments.
 
 const SWITCH_MS := 300.0
-const STARTING_LOADOUT := ["pistol_standard", "smg_standard", "shotgun_pump"]
+## Unarmed at the start. The fist is the default and is used whenever no firearm is equipped.
+const STARTING_LOADOUT: Array = []
+
+const FIST_ID := "fist"
+## Melee weapons, kept apart from DATA so the firearm count stays 16. Range is in metres from the chest.
+const MELEE := {"fist": {"name": "Fist", "category": "melee", "fire_interval_ms": 450, "damage": 12, "range": 1.6, "auto": false}}
 
 const DATA := {
 	"pistol_standard": {"name": "Standard pistol", "category": "pistol", "mag": 12, "reserve": 60, "fire_interval_ms": 190, "reload_ms": 1150, "damage": 35, "range": 75.0, "spread_deg": 1.0, "pellets": 1, "auto": false},

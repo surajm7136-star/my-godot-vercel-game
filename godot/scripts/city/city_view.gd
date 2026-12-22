@@ -18,7 +18,7 @@ const GROUND_TOP := 0.06  # top of the sidewalks, the highest ground surface
 ## Placeholder colours (sRGB hex from the prototype's facade and prop palettes).
 const WALL_HEX := {"glass": 0x33485a, "concrete": 0x9a9a94, "brick": 0x8a4f3f, "stucco": 0xd6c9ad, "industrial": 0x7d8587}
 const KIND_HEX := {"wall": 0xb8b2a6, "tree": 0x3f6b35, "fence": 0x6b7074, "barrier": 0xd9a441, "lamp": 0x3a3d40, "trafficLight": 0x2b2e31, "sign": 0x3a6fa0, "hydrant": 0xc23b2e, "bench": 0x8a6a45, "bin": 0x3f4a3f}
-const INTERIOR_HEX := {"floor": 0x8a8478, "ceiling": 0xd8d2c4, "furniture": 0x7a5c3c}
+const INTERIOR_HEX := {"floor": 0x8a8478, "ceiling": 0xd8d2c4, "furniture": 0x7a5c3c, "bed": 0x6d7f9c, "shelf": 0x6b4f33}
 const DEFAULT_HEX := 0x888888
 
 var city: Dictionary = {}
@@ -95,8 +95,10 @@ func _on_loot_collected(pickup: LootPickup) -> void:
 	match pickup.kind:
 		"AMMO":
 			_weapon.add_ammo(Tuning.PICKUP_AMMO_AMOUNT)
+			_weapon.sfx.play("pickup")
 		"MEDKIT":
 			GameHealth.heal(_health, Tuning.PICKUP_MEDKIT_HEAL)
+			_weapon.sfx.play("heal")
 			_ui.hud.set_health(_health_line())
 		"WEAPON":
 			_weapon.pickup_weapon(pickup.weapon_id)

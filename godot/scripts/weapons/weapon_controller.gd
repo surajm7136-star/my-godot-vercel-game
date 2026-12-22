@@ -1,30 +1,38 @@
 extends Node
 class_name WeaponController
-## Holds the player's three weapon slots and fires the equipped weapon.
+## Holds the player's three weapon slots and fires the equipped weapon. With no firearm equipped, the fist is used.
 ## Numbers and rules live in weapon_catalog.gd, weapon_inventory.gd and gameplay/weapon.gd.
-## This node only connects them to input and the world.
-##
 ## Keys: 1-3 pick a slot, Q next weapon, X drops the equipped weapon, F fires, R reloads.
 ## Touch: FIRE, R and WPN (next weapon) buttons.
 ## Shots are hitscan rays from the camera centre, excluding the player. Shotguns fire several rays in a cone.
-## Not in this node yet: weapon models, muzzle flash, recoil, sound, impact effects, world pickups.
+## Each shot draws a bullet streak from the gun's muzzle and plays a sound. The gun is drawn in the hand when
+## equipped and on the back when carried.
+## Not yet: particles, camera recoil, reload animation, world drops.
 
 signal ammo_changed(text: String)
 
 var impacts: int = 0
 var kills: int = 0
+var sfx: Sfx = null
 
 var _inv: Dictionary = WeaponInventory.create()
 var _guns: Array = [{}, {}, {}]
 var _camera: Camera3D = null
 var _player: CollisionObject3D = null
+var _model: CharacterModel = null
+var _held_node: WeaponModel = null
 var _rng := RandomNumberGenerator.new()
 var _last_text: String = ""
+var _last_punch_ms: float = -1.0e18
 
 
 func setup(camera: Camera3D, player: CollisionObject3D) -> void:
 	_camera = camera
 	_player = player
+	_model = player.get_node_or_null("Model") as CharacterModel
+	if sfx == null:
+		sfx = Sfx.new()
+		add_child(sfx)
 	_rng.randomize()
 	_inv = WeaponInventory.create()
 	_guns = []
@@ -32,7 +40,9 @@ func setup(camera: Camera3D, player: CollisionObject3D) -> void:
 		_guns.append({})
 	for id in WeaponCatalog.STARTING_LOADOUT:
 		_store(id)
-	_inv["current"] = 0
+	if not WeaponCatalog.STARTING_LOADOUT.is_empty():
+		_inv["current"] = 0
+	_refresh_visuals()
 	_publish()
 
 
@@ -46,11 +56,13 @@ func pickup_weapon(id: String) -> bool:
 	if WeaponCatalog.get_def(id).is_empty():
 		return false
 	_store(id)
+	_refresh_visuals()
+	_play("pickup")
 	_publish()
 	return true
 
 
-## Adds reserve rounds to the equipped weapon, capped at twice its starting reserve. False if nothing is equipped.
+## Adds reserve rounds to the equipped weapon, capped at twice its starting reserve. False if no firearm is equipped.
 func add_ammo(amount: int) -> bool:
 	var gun := _equipped_gun()
 	if gun.is_empty():
@@ -69,16 +81,23 @@ func drop_equipped() -> String:
 	if id != "":
 		_guns[idx] = {}
 		_inv["switch_until"] = _now() + WeaponCatalog.SWITCH_MS
+		_refresh_visuals()
 	_publish()
 	return id
 
 
 func select_slot(index: int) -> bool:
-	return WeaponInventory.switch_to(_inv, index, _now(), WeaponCatalog.SWITCH_MS)
+	var ok := WeaponInventory.switch_to(_inv, index, _now(), WeaponCatalog.SWITCH_MS)
+	if ok:
+		_refresh_visuals()
+	return ok
 
 
 func next_weapon() -> bool:
-	return WeaponInventory.cycle(_inv, 1, _now(), WeaponCatalog.SWITCH_MS)
+	var ok := WeaponInventory.cycle(_inv, 1, _now(), WeaponCatalog.SWITCH_MS)
+	if ok:
+		_refresh_visuals()
+	return ok
 
 
 func equipped_id() -> String:
@@ -102,14 +121,23 @@ func _physics_process(_delta: float) -> void:
 	if Input.is_action_just_pressed("drop_weapon"):
 		drop_equipped()
 	var gun := _equipped_gun()
-	if not gun.is_empty():
-		if Input.is_action_just_pressed("reload"):
-			GameWeapon.start_reload(gun, now)
+	if gun.is_empty():
+		var fist_gap: float = float(WeaponCatalog.MELEE[WeaponCatalog.FIST_ID]["fire_interval_ms"])
+		if Input.is_action_just_pressed("fire") and now - _last_punch_ms >= fist_gap:
+			_last_punch_ms = now
+			_punch()
+	else:
+		if Input.is_action_just_pressed("reload") and GameWeapon.start_reload(gun, now):
+			_play("reload")
 		if not WeaponInventory.is_switching(_inv, now):
 			var def := _equipped_def()
 			var wants_fire: bool = Input.is_action_pressed("fire") if def["auto"] else Input.is_action_just_pressed("fire")
-			if wants_fire and GameWeapon.try_fire(gun, now) == "fired":
-				_fire(def)
+			if wants_fire:
+				var result := GameWeapon.try_fire(gun, now)
+				if result == "fired":
+					_fire(def)
+				elif result == "empty":
+					_play("empty")
 	_publish()
 
 
@@ -142,31 +170,101 @@ func _equipped_def() -> Dictionary:
 	return WeaponCatalog.get_def(_inv["slots"][idx])
 
 
+## One punch: the arm swings, and anything within the fist's reach in front of the chest takes damage.
+func _punch() -> void:
+	if _model != null:
+		_model.punch()
+	_play("fist")
+	if _model == null or _player == null:
+		return
+	var fist: Dictionary = WeaponCatalog.MELEE[WeaponCatalog.FIST_ID]
+	var chest := _model.global_position + Vector3.UP * 1.2
+	var forward := _model.global_transform.basis.z
+	forward.y = 0.0
+	forward = forward.normalized()
+	var query := PhysicsRayQueryParameters3D.create(chest, chest + forward * float(fist["range"]))
+	query.exclude = [_player.get_rid()]
+	var hit := _model.get_world_3d().direct_space_state.intersect_ray(query)
+	var collider = hit.get("collider")
+	if collider is EnemyTarget:
+		collider.take_hit(int(fist["damage"]))
+
+
 func _fire(def: Dictionary) -> void:
 	if _camera == null:
 		return
+	_play(_shot_sound(def["category"]))
+	var muzzle: Vector3 = _camera.global_position
+	if _held_node != null:
+		muzzle = _held_node.muzzle_world()
+		_held_node.kick()
+		_held_node.flash()
 	var space := _camera.get_world_3d().direct_space_state
 	var origin := _camera.global_position
 	var xf_basis := _camera.global_transform.basis
+	var streak_drawn := false
 	for i in int(def["pellets"]):
 		var off := WeaponCatalog.spread_offset(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.0, 1.0), float(def["spread_deg"]))
 		var dir := (-xf_basis.z).rotated(xf_basis.y, off.x).rotated(xf_basis.x, off.y)
-		var query := PhysicsRayQueryParameters3D.create(origin, origin + dir * float(def["range"]))
+		var far := origin + dir * float(def["range"])
+		var query := PhysicsRayQueryParameters3D.create(origin, far)
 		if _player != null:
 			query.exclude = [_player.get_rid()]
 		var hit := space.intersect_ray(query)
-		if hit.is_empty():
-			continue
-		var collider = hit.get("collider")
-		if collider is EnemyTarget:
-			collider.take_hit(int(def["damage"]))
-		else:
-			impacts += 1
+		var end := far
+		if not hit.is_empty():
+			end = hit.get("position")
+			var collider = hit.get("collider")
+			if collider is EnemyTarget:
+				collider.take_hit(int(def["damage"]))
+			else:
+				impacts += 1
+		if not streak_drawn:
+			Tracer.spawn(get_parent(), muzzle, end)
+			streak_drawn = true
+
+
+func _shot_sound(category: String) -> String:
+	match category:
+		"pistol":
+			return "shot_pistol"
+		"shotgun":
+			return "shot_shotgun"
+		"sniper":
+			return "shot_sniper"
+	return "shot_rifle"
+
+
+## Rebuilds the gun models: the equipped firearm in the hand, one other filled slot on the back.
+func _refresh_visuals() -> void:
+	var idx: int = _inv["current"]
+	var held: WeaponModel = null
+	if idx >= 0 and _inv["slots"][idx] != WeaponInventory.EMPTY:
+		held = WeaponModel.build(WeaponCatalog.get_def(_inv["slots"][idx])["category"])
+	var back: WeaponModel = null
+	for i in WeaponInventory.SLOT_COUNT:
+		if i != idx and _inv["slots"][i] != WeaponInventory.EMPTY:
+			back = WeaponModel.build(WeaponCatalog.get_def(_inv["slots"][i])["category"])
+			break
+	if _model == null:
+		if held != null:
+			held.free()
+		if back != null:
+			back.free()
+		_held_node = null
+		return
+	_held_node = held
+	_model.set_weapons(held, back)
+
+
+func _play(kind: String) -> void:
+	if sfx != null:
+		sfx.play(kind)
 
 
 func _publish() -> void:
 	var now := _now()
-	var text := "NO WEAPON"
+	var text := "FIST"
 	var gun := _equipped_gun()
 	if not gun.is_empty():
 		var def := _equipped_def()

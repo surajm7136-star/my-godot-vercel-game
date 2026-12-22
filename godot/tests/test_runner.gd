@@ -27,7 +27,7 @@ const CivilianScript := preload("res://scripts/npcs/civilian.gd")
 
 ## Every _check() call below. If fewer run (for example because a script failed to load),
 ## the run fails instead of passing silently.
-const EXPECTED_CHECKS := 107
+const EXPECTED_CHECKS := 115
 
 var _passes: int = 0
 var _failures: int = 0
@@ -53,6 +53,7 @@ func _init() -> void:
 	_test_enemy_target()
 	_test_weapon_catalog()
 	_test_facing_and_rooms()
+	_test_effects_and_fist()
 	_test_settings_sanitising()
 	_test_project_gravity()
 	print("RESULT: %d passed, %d failed, %d of %d expected checks ran" % [_passes, _failures, _passes + _failures, EXPECTED_CHECKS + _reference_total()])
@@ -399,3 +400,41 @@ func _test_facing_and_rooms() -> void:
 			fits = false
 	_check(fits, "every room part sits inside its building's footprint and height")
 	_check(BuildingInterior.plan({"x": 0.0, "z": 0.0, "halfX": 1.0, "halfZ": 6.0, "height": 3.5}, 0).is_empty(), "a building too thin for a doorway stays solid")
+
+
+## Fist as the default, procedural sound effects, the bullet streak's placement, and room furniture.
+func _test_effects_and_fist() -> void:
+	print("fist, sound effects, bullet streak and room furniture")
+	var fist: Dictionary = WeaponCatalog.MELEE[WeaponCatalog.FIST_ID]
+	_check(WeaponCatalog.STARTING_LOADOUT.is_empty() and not WeaponCatalog.DATA.has(WeaponCatalog.FIST_ID) and float(fist["damage"]) > 0.0, "unarmed at the start, and the fist is a melee weapon with damage, not a firearm")
+	var sounds_ok := true
+	for kind in SoundBank.KINDS:
+		var s := SoundBank.samples(kind)
+		if s.is_empty():
+			sounds_ok = false
+		for v in s:
+			if absf(v) > 1.0:
+				sounds_ok = false
+	_check(sounds_ok, "every sound effect is non-empty and stays within -1..1")
+	var rifle := SoundBank.samples("shot_rifle")
+	var quarter := rifle.size() / 4
+	var early := 0.0
+	var late := 0.0
+	for i in quarter:
+		early += absf(rifle[i])
+		late += absf(rifle[rifle.size() - 1 - i])
+	_check(early > late * 4.0, "a gunshot is loud at the start and dies away")
+	_check(SoundBank.to_pcm16(rifle).size() == rifle.size() * 2, "sound data is 16-bit, two bytes a sample")
+	var tr := Tracer.transform_for(Vector3.ZERO, Vector3(0, 0, 10))
+	_check(tr.origin.is_equal_approx(Vector3(0, 0, Tracer.LENGTH * 0.5)), "a bullet streak starts at the muzzle, half its length ahead")
+	_check(tr.basis.z.normalized().is_equal_approx(Vector3(0, 0, 1)) and is_equal_approx(tr.basis.z.length(), Tracer.LENGTH), "the streak points at the target and is LENGTH long")
+	var inside := BuildingInterior.plan({"x": 0.0, "z": 0.0, "halfX": 8.0, "halfZ": 6.0, "height": 3.5}, 0)
+	var beds := 0
+	var shelves := 0
+	for p in inside:
+		if p["kind"] == "bed":
+			beds += 1
+		if p["kind"] == "shelf":
+			shelves += 1
+	_check(beds == 1 and shelves == 1, "roomy rooms get a bed and a shelf")
+	_check(BuildingInterior.plan({"x": 0.0, "z": 0.0, "halfX": 2.0, "halfZ": 2.0, "height": 3.5}, 0).filter(func(p): return p["kind"] == "bed").is_empty(), "a bed needs a room at least 5 m across")

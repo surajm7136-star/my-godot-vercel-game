@@ -15,6 +15,7 @@ const DOOR_H := 2.4
 const MIN_HEIGHT := 3.0
 const MIN_HALF := 1.2  # thinner buildings cannot fit a doorway, so they stay solid
 const MIN_HALF_FURNISHED := 1.5
+const MIN_HALF_BED := 2.5
 const PROBE := 2.5
 
 ## Outward normals for sides 0 (+Z), 1 (-Z), 2 (+X), 3 (-X).
@@ -73,6 +74,19 @@ static func plan(o: Dictionary, side: int) -> Array:
 		parts.append(_part("furniture", x, 0.0, z, 1.2, 0.75, 0.8))
 		parts.append(_part("furniture", x, 0.0, z - 0.8, 0.45, 0.45, 0.45))
 		parts.append(_part("furniture", x, 0.0, z + 0.8, 0.45, 0.45, 0.45))
+	if minf(hx, hz) >= MIN_HALF_BED:
+		# The bed stands against the wall opposite the doorway.
+		var opp := side ^ 1
+		if opp < 2:
+			parts.append(_part("bed", x, 0.0, z + (hz - WALL_T - 0.5) * (1.0 if opp == 0 else -1.0), 1.6, 0.6, 1.0))
+		else:
+			parts.append(_part("bed", x + (hx - WALL_T - 0.5) * (1.0 if opp == 2 else -1.0), 0.0, z, 1.0, 0.6, 1.6))
+	if minf(hx, hz) >= MIN_HALF_FURNISHED:
+		# A shelf on a side wall, or on the far wall when the doorway is on a side wall.
+		if side < 2:
+			parts.append(_part("shelf", x + hx - WALL_T - 0.25, 0.0, z, 0.5, 1.8, 1.6))
+		else:
+			parts.append(_part("shelf", x, 0.0, z + hz - WALL_T - 0.25, 1.6, 1.8, 0.5))
 	return parts
 
 

@@ -125,3 +125,15 @@ Stage 1 is not closed yet. The roadmap's exit criteria need every item verified,
 | Enterable buildings: one doorway, walls, ceiling, floor, table and two chairs in roomy rooms | Yes (`BuildingInterior`) | 6 checks | Not run |
 
 Not done: windows, stairs, several rooms, doors that open and close, varied furniture, interior lighting, NPCs going inside (nav still treats buildings as solid), and anything that makes the interiors "perfect" architecture. Each building also becomes several colliders, so phone draw calls and physics cost are not measured.
+
+## Update: fist, weapon models, bullet streaks, sound and room furniture (2026-12-22)
+
+| Area | Implemented | Automated | Device |
+|---|---|---|---|
+| Fist is the default (unarmed at start). Punch: arm swing, 1.6 m reach, 12 damage, 450 ms interval | Yes (`MELEE`, `_punch`, `CharacterModel.punch`) | Catalogue checks only | Not run |
+| Held gun in the right hand (arm raised), gun on the back when carried | Yes (`WeaponModel`, `CharacterModel.set_weapons`) | Not tested (needs a scene tree) | Not run |
+| Firing: kick and muzzle flare on the held gun, bullet streak from the muzzle to the hit | Yes (`Tracer`, `WeaponModel.kick/flash`) | Streak orientation and length (2 checks) | Not run |
+| Sound effects: 9 procedural sounds (4 gunshots, fist, empty click, reload, pickup, heal) | Yes (`SoundBank`, `Sfx`) | Non-empty, in range, decay, 16-bit size (4 checks) | Not run. Web audio waits for a tap |
+| Room furniture: bed (rooms 5 m or wider) and shelf | Yes (`BuildingInterior`) | 2 checks | Not run |
+
+Not done: a real firing or punching animation set (the gun kicks and the arm swings, nothing else), a reload animation, shell ejection, impact sparks, a per-weapon sound set (the four shot sounds are shared by category), music, and interior design beyond these rooms. Fists do not hit civilians, because civilians have no health.
