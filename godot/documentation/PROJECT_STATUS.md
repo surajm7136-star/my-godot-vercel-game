@@ -159,3 +159,5 @@ Still not done:
 - "Perfect" architecture. There is no fixed standard to measure against; the rooms are generic.
 - Full animation sets. Only the reload, the fire kick and the punch are animated. There is no walk-with-gun, sprint, or idle set.
 - Device checks: frame rate with the extra meshes, sound on a phone, and the audio start after a tap.
+
+Null-parameter log lines (47): still present after the bald test used its own model, so that was not the cause. They are printed when the test sets `material_override` on primitive meshes under the headless dummy renderer. This is a test-environment message. The game's real renderer is not affected, but it has not been confirmed on a device. Not treated as a failure: the run passes, and CI fails on SCRIPT ERROR only.
