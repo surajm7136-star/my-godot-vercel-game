@@ -127,8 +127,8 @@ func _update_facing(delta: float) -> void:
 	var flat := Vector2(velocity.x, velocity.z)
 	if flat.length() < 0.2:
 		return
-	# Godot forward is -Z, so the yaw that faces direction d is atan2(-d.x, -d.z).
-	var desired := atan2(-velocity.x, -velocity.z)
+	# The character model faces +Z, so PureMath.facing_yaw turns +Z toward the direction of travel.
+	var desired := PureMath.facing_yaw(flat)
 	_facing_yaw = lerp_angle(_facing_yaw, desired, 1.0 - exp(-turn_speed * delta))
 	model.rotation.y = _facing_yaw
 

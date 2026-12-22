@@ -33,3 +33,9 @@ static func shape_input(offset: Vector2, radius_px: float, dead: float) -> Vecto
 		return Vector2.ZERO
 	var scaled := clamped.normalized() * ((magnitude - dead) / (1.0 - dead))
 	return Vector2(scaled.x, -scaled.y)
+
+
+## Yaw that turns the character model's forward (+Z) toward a ground direction d (x, z).
+## Rotating by yaw about Y maps +Z to (sin yaw, 0, cos yaw), so the yaw is atan2(d.x, d.y).
+static func facing_yaw(d: Vector2) -> float:
+	return atan2(d.x, d.y)

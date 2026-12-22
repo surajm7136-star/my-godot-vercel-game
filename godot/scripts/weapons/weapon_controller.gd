@@ -50,6 +50,16 @@ func pickup_weapon(id: String) -> bool:
 	return true
 
 
+## Adds reserve rounds to the equipped weapon, capped at twice its starting reserve. False if nothing is equipped.
+func add_ammo(amount: int) -> bool:
+	var gun := _equipped_gun()
+	if gun.is_empty():
+		return false
+	gun["reserve"] = mini(gun["reserve"] + amount, int(_equipped_def()["reserve"]) * 2)
+	_publish()
+	return true
+
+
 ## Drops the equipped weapon and returns its id, or "" if nothing was equipped.
 func drop_equipped() -> String:
 	var idx: int = _inv["current"]

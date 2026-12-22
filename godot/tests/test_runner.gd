@@ -27,7 +27,7 @@ const CivilianScript := preload("res://scripts/npcs/civilian.gd")
 
 ## Every _check() call below. If fewer run (for example because a script failed to load),
 ## the run fails instead of passing silently.
-const EXPECTED_CHECKS := 98
+const EXPECTED_CHECKS := 107
 
 var _passes: int = 0
 var _failures: int = 0
@@ -52,6 +52,7 @@ func _init() -> void:
 	_test_stance()
 	_test_enemy_target()
 	_test_weapon_catalog()
+	_test_facing_and_rooms()
 	_test_settings_sanitising()
 	_test_project_gravity()
 	print("RESULT: %d passed, %d failed, %d of %d expected checks ran" % [_passes, _failures, _passes + _failures, EXPECTED_CHECKS + _reference_total()])
@@ -357,3 +358,44 @@ func _test_weapon_catalog() -> void:
 	_check(unique, "no two actions share a key")
 	_check(bindings.has("weapon_1") and bindings.has("weapon_2") and bindings.has("weapon_3") and bindings.has("weapon_next") and bindings.has("drop_weapon"), "weapon slot, next and drop actions are bound")
 	_check(WeaponCatalog.STARTING_LOADOUT.all(func(id): return not WeaponCatalog.get_def(id).is_empty()), "every starting weapon exists in the catalogue")
+
+
+## Facing (the model's +Z must turn toward the travel direction) and enterable building rooms.
+func _test_facing_and_rooms() -> void:
+	print("character facing and enterable buildings")
+	_check(_near(PureMath.facing_yaw(Vector2(0, 1)), 0.0), "moving toward +Z faces the model's forward (yaw 0)")
+	_check(Vector3(0, 0, 1).rotated(Vector3.UP, PureMath.facing_yaw(Vector2(-1, 0))).is_equal_approx(Vector3(-1, 0, 0)), "moving toward -X turns the model to face -X (not opposite)")
+	_check(Vector3(0, 0, 1).rotated(Vector3.UP, PureMath.facing_yaw(Vector2(1, 0))).is_equal_approx(Vector3(1, 0, 0)), "moving toward +X turns the model to face +X")
+	var big := {"x": 0.0, "z": 0.0, "halfX": 8.0, "halfZ": 6.0, "height": 3.5}
+	var parts := BuildingInterior.plan(big, -1)
+	_check(parts.is_empty(), "a building with no walkable side stays solid")
+	parts = BuildingInterior.plan(big, 0)
+	var has_door := false
+	for p in parts:
+		if p["kind"] == "lintel" and is_equal_approx(p["w"], BuildingInterior.DOOR_W) and is_equal_approx(p["y0"], BuildingInterior.DOOR_H):
+			has_door = true
+	_check(has_door, "the doorway has a lintel above it, 2.0 m wide and starting at 2.4 m")
+	var tall := BuildingInterior.plan({"x": 0.0, "z": 0.0, "halfX": 8.0, "halfZ": 6.0, "height": 9.0}, 2)
+	var caps := 0
+	for p in tall:
+		if p["kind"] == "cap":
+			caps += 1
+	_check(caps == 1 and BuildingInterior.plan(big, 2).filter(func(p): return p["kind"] == "cap").is_empty(), "a tall building keeps a solid cap above the room, a low one has none")
+	var furnished := 0
+	for p in parts:
+		if p["kind"] == "furniture":
+			furnished += 1
+	var small_parts := BuildingInterior.plan({"x": 0.0, "z": 0.0, "halfX": 1.3, "halfZ": 1.3, "height": 3.5}, 0)
+	var small_furniture := 0
+	for p in small_parts:
+		if p["kind"] == "furniture":
+			small_furniture += 1
+	_check(furnished == 3 and small_furniture == 0, "roomy rooms get a table and two chairs, small rooms get none")
+	var fits := true
+	for p in parts:
+		var hx := 8.0 + 0.01
+		var hz := 6.0 + 0.01
+		if p["cx"] - p["w"] / 2.0 < -hx or p["cx"] + p["w"] / 2.0 > hx or p["cz"] - p["d"] / 2.0 < -hz or p["cz"] + p["d"] / 2.0 > hz or p["y0"] + p["h"] > 3.5 + 0.01:
+			fits = false
+	_check(fits, "every room part sits inside its building's footprint and height")
+	_check(BuildingInterior.plan({"x": 0.0, "z": 0.0, "halfX": 1.0, "halfZ": 6.0, "height": 3.5}, 0).is_empty(), "a building too thin for a doorway stays solid")

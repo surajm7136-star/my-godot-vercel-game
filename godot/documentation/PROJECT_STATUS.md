@@ -114,3 +114,14 @@ Stage 1 is not closed yet. The roadmap's exit criteria need every item verified,
 - Export: `export_presets.cfg` has no exclude filter, so test data may ship in the Web package. Size not measured.
 - Performance: around 8 civilians plus the player is about 360 mesh nodes and has not been measured on a phone.
 - Test runner: a suite that fails to compile can contribute 0 checks; only the SCRIPT ERROR grep in CI catches it.
+
+## Update: facing, loot and enterable buildings (2026-12-22)
+
+| Area | Implemented | Automated | Device |
+|---|---|---|---|
+| Character faces its direction of travel (was facing backwards) | Yes (`PureMath.facing_yaw`) | 3 checks | Not run |
+| Loot: 18 generator pickups plus 36 random extras on walkable ground (ammo, medkit, weapon) | Yes (`LootPickup`, `city_view.gd`) | Not separately tested; placement uses the generator's tested helper | Not run |
+| Health and weapon wired into the city view (HUD shows HP and ammo) | Yes | Not run | Not run |
+| Enterable buildings: one doorway, walls, ceiling, floor, table and two chairs in roomy rooms | Yes (`BuildingInterior`) | 6 checks | Not run |
+
+Not done: windows, stairs, several rooms, doors that open and close, varied furniture, interior lighting, NPCs going inside (nav still treats buildings as solid), and anything that makes the interiors "perfect" architecture. Each building also becomes several colliders, so phone draw calls and physics cost are not measured.
