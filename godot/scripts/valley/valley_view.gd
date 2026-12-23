@@ -84,7 +84,18 @@ func _build_terrain() -> void:
 	mi.material_override = mat
 	add_child(mi)
 	# Collision comes from the same triangles as the visible ground, so the two cannot drift apart.
+	_add_trimesh_collision(mi)
+
+
+## Adds collision from a mesh's triangles, on both faces. Concave collision is one-sided by default, so a character
+## could fall through the ground from above or get stuck when approaching from below.
+func _add_trimesh_collision(mi: MeshInstance3D) -> void:
 	mi.create_trimesh_collision()
+	for body in mi.get_children():
+		if body is StaticBody3D:
+			for col in body.get_children():
+				if col is CollisionShape3D and col.shape is ConcavePolygonShape3D:
+					col.shape.backface_collision = true
 
 
 ## Low ground is wet green-brown, higher ground greyer. Placeholder until PBR materials are added.
@@ -173,7 +184,7 @@ func _build_rocks() -> void:
 		mi.material_override = mat
 		mi.position = Vector3(x, y, z)
 		add_child(mi)
-		mi.create_trimesh_collision()
+		_add_trimesh_collision(mi)
 
 
 ## One cottage: four walls of stone blocks laid in courses, a box collider per wall, and a two-slope roof.
