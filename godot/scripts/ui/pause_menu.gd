@@ -6,6 +6,7 @@ class_name PauseMenu
 ## Quit is hidden on Web builds: get_tree().quit() freezes the page there.
 
 signal resume_requested
+signal inventory_requested
 signal settings_requested
 signal quit_requested
 
@@ -31,6 +32,7 @@ func _ready() -> void:
 	_column.add_child(title)
 
 	_column.add_child(_make_button("Resume", func(): resume_requested.emit()))
+	_column.add_child(_make_button("Inventory", func(): inventory_requested.emit()))
 	_column.add_child(_make_button("Settings", func(): settings_requested.emit()))
 	if not OS.has_feature("web"):
 		_column.add_child(_make_button("Quit", func(): quit_requested.emit()))

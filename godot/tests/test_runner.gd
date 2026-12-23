@@ -24,10 +24,15 @@ const ReferenceP6 := preload("res://tests/reference/reference_p6.gd")
 const ReferenceP7 := preload("res://tests/reference/reference_p7.gd")
 const GameInputScript := preload("res://scripts/input/game_input.gd")
 const CivilianScript := preload("res://scripts/npcs/civilian.gd")
+const MinimapRulesScript := preload("res://scripts/ui/minimap_rules.gd")
+const MinimapScript := preload("res://scripts/ui/minimap.gd")
+const InventoryRulesScript := preload("res://scripts/ui/inventory_rules.gd")
+const InventoryMenuScript := preload("res://scripts/ui/inventory_menu.gd")
+const CharacterSaveScript := preload("res://scripts/character/character_save.gd")
 
 ## Every _check() call below. If fewer run (for example because a script failed to load),
 ## the run fails instead of passing silently.
-const EXPECTED_CHECKS := 160
+const EXPECTED_CHECKS := 182
 
 var _passes: int = 0
 var _failures: int = 0
@@ -56,6 +61,7 @@ func _init() -> void:
 	_test_effects_and_fist()
 	_test_vehicles_and_destruction()
 	_test_valley_rules()
+	_test_minimap_and_inventory()
 	_test_settings_sanitising()
 	_test_project_gravity()
 	print("RESULT: %d passed, %d failed, %d of %d expected checks ran" % [_passes, _failures, _passes + _failures, EXPECTED_CHECKS + _reference_total()])
@@ -449,6 +455,54 @@ func _test_vehicles_and_destruction() -> void:
 	sfx._ready()
 	_check(sfx._streams.size() == SoundBank.KINDS.size() and sfx._players.size() == Sfx.POOL_SIZE, "the sound player builds every one-shot stream and an 8-voice pool")
 	sfx.free()
+
+
+func _test_minimap_and_inventory() -> void:
+	print("minimap and inventory: map maths, panel placement, saved character, inventory rules")
+	var bounds := Rect2(-60.0, -60.0, 120.0, 120.0)
+	var px := Vector2(128.0, 128.0)
+	_check(MinimapRulesScript.world_to_map(Vector2.ZERO, bounds, px).is_equal_approx(Vector2(64.0, 64.0)), "minimap: world origin is the map centre")
+	_check(MinimapRulesScript.world_to_map(Vector2(-60.0, -60.0), bounds, px).is_equal_approx(Vector2.ZERO), "minimap: north-west corner is pixel 0,0")
+	_check(MinimapRulesScript.world_to_map(Vector2(60.0, 60.0), bounds, px).is_equal_approx(px), "minimap: south-east corner is the far pixel")
+	var p := Vector2(30.0, 90.0)
+	var round_trip := MinimapRulesScript.world_to_map(MinimapRulesScript.map_to_world(p, bounds, px), bounds, px)
+	_check(round_trip.is_equal_approx(p), "minimap: map_to_world inverts world_to_map")
+	_check(MinimapRulesScript.facing_dir(0.0).is_equal_approx(Vector2(0.0, 1.0)), "minimap: yaw 0 points down the map, along +Z")
+	_check(MinimapRulesScript.facing_dir(PI * 0.5).is_equal_approx(Vector2(1.0, 0.0)), "minimap: yaw 90 degrees points east, along +X")
+	var view := Vector2(1280.0, 720.0)
+	var corner: Rect2 = MinimapRulesScript.corner_rect(view, 200.0, 16.0)
+	_check(corner.end.x <= view.x and corner.position.y >= 0.0 and corner.end.y <= view.y, "minimap: corner panel stays on screen")
+	var big: Rect2 = MinimapRulesScript.expanded_rect(view, 24.0)
+	_check(big.get_center().is_equal_approx(view * 0.5) and big.size.x == big.size.y and big.size.x <= 720.0, "minimap: expanded map is a centred square")
+	var img := Image.create_empty(8, 8, false, Image.FORMAT_RGBA8)
+	img.fill(Color.BLACK)
+	MinimapRulesScript.fill_world_rect(img, Rect2(0.0, 0.0, 8.0, 8.0), 8, 2.0, 2.0, 4.0, 4.0, Color.RED)
+	_check(img.get_pixel(3, 3).r > 0.9, "minimap: a world rectangle fills its pixels")
+	_check(img.get_pixel(0, 0).r < 0.1 and img.get_pixel(5, 5).r < 0.1, "minimap: pixels outside the rectangle stay unchanged")
+
+	var default_a := CharacterAppearance.default_appearance()
+	_check(CharacterAppearance.equal(CharacterSaveScript.parse("not a character"), default_a), "character save: damaged text falls back to the default look")
+	var custom := default_a.duplicate()
+	custom["hairStyle"] = "long_wavy"
+	custom["topColor"] = 0x7a2f2f
+	var restored: Dictionary = CharacterSaveScript.parse(CharacterCodec.encode(custom))
+	_check(restored["hairStyle"] == "long_wavy" and restored["topColor"] == 0x7a2f2f, "character save: saved text restores hair and outfit colour")
+
+	var bad: Dictionary = InventoryRulesScript.set_field(default_a, "hairStyle", "not_a_style")
+	_check(bad["hairStyle"] == default_a["hairStyle"], "inventory: an unknown hairstyle keeps the current one")
+	var good: Dictionary = InventoryRulesScript.set_field(default_a, "hairStyle", "long_wavy")
+	_check(good["hairStyle"] == "long_wavy" and good["hairColor"] == default_a["hairColor"], "inventory: a change touches only its own field")
+	_check(CharacterAppearance.equal(InventoryRulesScript.set_field(default_a, "notAField", 1), default_a), "inventory: an unknown field name changes nothing")
+	var face: Dictionary = InventoryRulesScript.apply_face_preset(good, "angular")
+	_check(face["eyeShape"] == "narrow" and absf(face["jawWidth"] - 1.15) < 0.001, "inventory: the angular face preset sets its face values")
+	_check(face["hairStyle"] == "long_wavy", "inventory: a face preset leaves hair alone")
+	var balanced: Dictionary = InventoryRulesScript.apply_face_preset(face, "balanced")
+	_check(absf(balanced["jawWidth"] - default_a["jawWidth"]) < 0.0001, "inventory: the balanced face preset resets face values to default")
+	var suited: Dictionary = InventoryRulesScript.apply_outfit_preset(good, "formal_suit")
+	_check(suited["top"] == "jacket" and suited["hairStyle"] == "long_wavy", "inventory: an outfit preset changes clothing and leaves hair alone")
+	_check(CharacterAppearance.equal(InventoryRulesScript.apply_outfit_preset(good, "no_such_outfit"), good), "inventory: an unknown outfit preset changes nothing")
+	_check(InventoryRulesScript.option_label("long_wavy") == "Long wavy", "inventory: option labels read as words")
+	_check(MinimapScript != null and InventoryMenuScript != null and CharacterSaveScript != null, "minimap and inventory scripts compile")
 
 
 func _test_valley_rules() -> void:

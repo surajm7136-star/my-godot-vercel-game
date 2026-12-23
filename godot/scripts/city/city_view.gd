@@ -23,6 +23,10 @@ const WALL_HEX := {"glass": 0x33485a, "concrete": 0x9a9a94, "brick": 0x8a4f3f, "
 const KIND_HEX := {"wall": 0xb8b2a6, "tree": 0x3f6b35, "fence": 0x6b7074, "barrier": 0xd9a441, "lamp": 0x3a3d40, "trafficLight": 0x2b2e31, "sign": 0x3a6fa0, "hydrant": 0xc23b2e, "bench": 0x8a6a45, "bin": 0x3f4a3f}
 const INTERIOR_HEX := {"floor": 0x8a8478, "ceiling": 0xd8d2c4, "furniture": 0x7a5c3c, "bed": 0x6d7f9c, "shelf": 0x6b4f33, "glass": 0x9fc6d8}
 const DEFAULT_HEX := 0x888888
+const MINIMAP_PX := 256  # minimap resolution: about 3.3 m per pixel over the whole city
+const MINIMAP_GROUND := Color(0.29, 0.33, 0.27)
+const MINIMAP_BUILDING := Color(0.42, 0.43, 0.46)
+const MINIMAP_TREE := Color(0.2, 0.36, 0.16)
 
 var city: Dictionary = {}
 var _weapon: WeaponController = null
@@ -34,6 +38,7 @@ var _camera_rig: ThirdPersonCamera = null
 var _driving: Vehicle = null
 var _saved_layer: int = 1
 var _saved_mask: int = 1
+var _ground_rects: Array = []
 
 
 func _ready() -> void:
@@ -45,6 +50,7 @@ func _ready() -> void:
 
 	var player: PlayerController = PLAYER_SCENE.instantiate()
 	add_child(player)
+	(player.model as CharacterModel).apply(CharacterSave.load_appearance())
 	var camera_rig: ThirdPersonCamera = CAMERA_SCENE.instantiate()
 	add_child(camera_rig)
 	_ui = CanvasLayer.new()
@@ -68,6 +74,27 @@ func _ready() -> void:
 	_ui.hud.set_health(_health_line())
 	_spawn_loot()
 	_spawn_vehicles()
+	_ui.attach(player, _weapon, _build_minimap_image(), _map_bounds(), [])
+
+
+## The minimap image: ground rectangles from the same plan as the ground mesh, then every obstacle as a footprint.
+func _build_minimap_image() -> Image:
+	var img := Image.create_empty(MINIMAP_PX, MINIMAP_PX, false, Image.FORMAT_RGBA8)
+	img.fill(MINIMAP_GROUND)
+	var bounds := _map_bounds()
+	for r in _ground_rects:
+		var c: Array = r["color"]
+		MinimapRules.fill_world_rect(img, bounds, MINIMAP_PX, r["xa"], r["za"], r["xb"], r["zb"], Color(c[0], c[1], c[2]))
+	for o in city["obstacle_list"]:
+		var hx: float = o["halfX"]
+		var hz: float = o["halfZ"]
+		var colour := MINIMAP_TREE if o["kind"] == "tree" else MINIMAP_BUILDING
+		MinimapRules.fill_world_rect(img, bounds, MINIMAP_PX, o["x"] - hx, o["z"] - hz, o["x"] + hx, o["z"] + hz, colour)
+	return img
+
+
+func _map_bounds() -> Rect2:
+	return Rect2(-GROUND_HALF, -GROUND_HALF, GROUND_HALF * 2.0, GROUND_HALF * 2.0)
 
 
 ## Vehicles on reachable ground: two bikes, two cars, a helicopter and a fighter jet. The spots use their own seed.
@@ -231,7 +258,8 @@ func _add_environment() -> void:
 
 func _build_ground() -> void:
 	var ground := CityMeshBuilder.new()
-	ground.add_ground_rects(CityGroundPlan.build(city["blocks"]))
+	_ground_rects = CityGroundPlan.build(city["blocks"])
+	ground.add_ground_rects(_ground_rects)
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.mesh = ground.to_array_mesh()
 	mesh_instance.material_override = _vertex_material()

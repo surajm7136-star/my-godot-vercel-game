@@ -25,6 +25,7 @@ const BLOCK_W := 1.0
 const WALL_T := 0.5
 const SHOWCASE_PATH := "res://assets/characters/showcase.glb"
 const SHOWCASE_POS := Vector2(-8.0, 24.0)
+const MINIMAP_PX := 128  # about 1 m per pixel over the 120 m valley
 
 var _heights := PackedFloat32Array()
 var _water_mat: ShaderMaterial = null
@@ -274,6 +275,7 @@ func _find_animation_player(node: Node) -> AnimationPlayer:
 func _spawn_player() -> void:
 	_player = PLAYER_SCENE.instantiate()
 	add_child(_player)
+	(_player.model as CharacterModel).apply(CharacterSave.load_appearance())
 	_camera_rig = CAMERA_SCENE.instantiate()
 	add_child(_camera_rig)
 	var ui = CanvasLayer.new()
@@ -287,6 +289,29 @@ func _spawn_player() -> void:
 	_camera_rig.set_target(_player)
 	_player.locomotion_changed.connect(ui.hud.set_locomotion)
 	ui.hud.set_locomotion(_player.get_locomotion_state())
+	var cottage_marker := {"pos": COTTAGE_POS, "colour": Color(1.0, 0.8, 0.4)}
+	ui.attach(_player, null, _build_minimap_image(), _map_bounds(), [cottage_marker])
+
+
+func _map_bounds() -> Rect2:
+	return Rect2(-SIZE * 0.5, -SIZE * 0.5, SIZE, SIZE)
+
+
+## Minimap image from the same height rule as the terrain, with the river drawn in water colour.
+func _build_minimap_image() -> Image:
+	var img := Image.create_empty(MINIMAP_PX, MINIMAP_PX, false, Image.FORMAT_RGBA8)
+	var bounds := _map_bounds()
+	var px_size := Vector2(MINIMAP_PX, MINIMAP_PX)
+	for py in MINIMAP_PX:
+		for px in MINIMAP_PX:
+			var w := MinimapRules.map_to_world(Vector2(px + 0.5, py + 0.5), bounds, px_size)
+			var colour: Color
+			if absf(w.x - ValleyRules.river_x(w.y)) < WATER_HALF_WIDTH:
+				colour = Color(0.18, 0.42, 0.52)
+			else:
+				colour = _ground_colour(ValleyRules.height(w.x, w.y, SEED))
+			img.set_pixel(px, py, colour)
+	return img
 
 
 func _add_environment() -> void:

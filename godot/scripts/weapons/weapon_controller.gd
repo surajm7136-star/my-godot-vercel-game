@@ -238,6 +238,11 @@ func _fire(id: String, def: Dictionary) -> void:
 			streak_drawn = true
 
 
+## Re-attaches the guns after the character body is rebuilt, because CharacterModel.apply frees its children.
+func refresh_model() -> void:
+	_refresh_visuals()
+
+
 ## Rebuilds the gun models: the equipped firearm in the hand, one other filled slot on the back.
 func _refresh_visuals() -> void:
 	var idx: int = _inv["current"]
