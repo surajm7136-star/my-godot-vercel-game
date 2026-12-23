@@ -32,7 +32,8 @@ static func apply_outfit_preset(appearance: Dictionary, preset_id: String) -> Di
 
 ## Button text for an enum option, such as "long_wavy" becomes "Long wavy".
 static func option_label(value) -> String:
-	return str(value).replace("_", " ").capitalize()
+	var words := str(value).replace("_", " ")
+	return words.substr(0, 1).to_upper() + words.substr(1)
 
 
 static func _find(list: Array, id: String) -> Dictionary:
