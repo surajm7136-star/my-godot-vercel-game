@@ -193,3 +193,26 @@ Silence note: no code path found that mutes effects. Check first on the device: 
 CI for this pass: run 51046932224, RESULT 306 passed, 0 failed, 306 of 306 expected checks ran, no SCRIPT ERROR; export and deploy succeeded.
 
 Correction: the per-building destruction in the previous commit stopped the world from drawing on the device (blank blue screen, 44 draw calls, only HUD and touch controls visible). It is reverted: buildings, walls and props are one merged mesh again and cannot be destroyed yet. Vehicles remain destructible. The cause of the blank screen has not been confirmed in a browser console. Building destruction needs a device check before it comes back.
+
+## Renderer change: Forward+ on desktop (profiling note)
+
+Requested by the user to get volumetric light, shadows and mist on the new valley map. CLAUDE.md requires a profiling note for this switch. This is that note, and it is incomplete:
+- Desktop (`rendering_method`) is now `forward_plus`.
+- Android stays on `mobile` (`rendering_method.mobile`), because the phone build is the main target and I am not sure Forward+ is supported on Android in Godot 4.3.
+- Web stays on Compatibility (`rendering_method.web` = `gl_compatibility`). I understand Godot 4.3's web export cannot use Forward+, so the override keeps the browser build running. This is not verified against the Godot docs in this session.
+- Profiling: **not done.** No Godot run or device was available in this session. Frame time, memory and draw calls on desktop, Android and web are unmeasured.
+
+## River valley map, stage 1
+
+| System | Implemented | Automated tests | Editor/device | Notes |
+|---|---|---|---|---|
+| Map selection (`?map=valley`, `--map=valley`) | Yes | 3 checks | Not tested | Opens `res://scenes/valley_view.tscn`. |
+| Terrain: seeded valley with a carved river, rolling noise and rising walls | Yes: a 120 m grid with a heightmap collider | Noise range, determinism, height range, channel and ridge shape | Not tested | Placeholder vertex colours, no PBR textures. |
+| River surface with a flowing shader | Yes: scrolling ripples and an edge lighten | Flow offset wraps | Not tested | Simple placeholder, not the final water. **Waterfall not built.** |
+| Rocks: displaced spheres | Yes: six rocks, radius varies with direction | Same shape per seed, radius within band | Not tested | Stone colour only, no moss yet. |
+| Stone cottage from instanced blocks in running-bond courses | Yes: one MultiMesh for the walls, a box collider per wall, a two-slope roof | Course count and running-bond offset | Not tested | **No door opening yet.** |
+| Lighting: sun with shadow mapping, fog, bloom, filmic tone map, colour adjustment | Yes | Not testable headless | Not tested | Sun is low but not animated. No sunset cycle yet. |
+| Foliage variation rules | Rules only | Scale range | Not tested | **No foliage placed yet.** |
+| Firefly placement rules | Rules only | Bounds | Not tested | **No firefly particles yet.** |
+
+**Not built yet from the brief:** the waterfall, volumetric light and mist, smoke and spray particles, fireflies, foliage, moss, PBR detail textures and normal maps, the sunset cycle, and the lit cottage windows. Each needs a device check before it is claimed as working.
