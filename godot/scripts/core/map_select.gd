@@ -5,6 +5,7 @@ class_name MapSelect
 
 const TEST := "test"
 const CITY := "city"
+const VALLEY := "valley"
 
 
 static func requested_map() -> String:
@@ -31,4 +32,6 @@ static func from_args(args: PackedStringArray) -> String:
 
 
 static func _known(value: String) -> String:
-	return CITY if value == CITY else TEST
+	if value == CITY or value == VALLEY:
+		return value
+	return TEST

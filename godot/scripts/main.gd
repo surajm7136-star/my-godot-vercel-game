@@ -19,6 +19,9 @@ func _ready() -> void:
 	if MapSelect.requested_map() == MapSelect.CITY:
 		get_tree().change_scene_to_file.call_deferred("res://scenes/city_view.tscn")
 		return
+	if MapSelect.requested_map() == MapSelect.VALLEY:
+		get_tree().change_scene_to_file.call_deferred("res://scenes/valley_view.tscn")
+		return
 	player_health = GameHealth.create(Tuning.PLAYER_MAX_HEALTH)
 	player.global_position = level.get_spawn_position()
 	player.set_camera_rig(camera_rig)

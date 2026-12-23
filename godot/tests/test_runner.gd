@@ -27,7 +27,7 @@ const CivilianScript := preload("res://scripts/npcs/civilian.gd")
 
 ## Every _check() call below. If fewer run (for example because a script failed to load),
 ## the run fails instead of passing silently.
-const EXPECTED_CHECKS := 144
+const EXPECTED_CHECKS := 160
 
 var _passes: int = 0
 var _failures: int = 0
@@ -55,6 +55,7 @@ func _init() -> void:
 	_test_facing_and_rooms()
 	_test_effects_and_fist()
 	_test_vehicles_and_destruction()
+	_test_valley_rules()
 	_test_settings_sanitising()
 	_test_project_gravity()
 	print("RESULT: %d passed, %d failed, %d of %d expected checks ran" % [_passes, _failures, _passes + _failures, EXPECTED_CHECKS + _reference_total()])
@@ -448,6 +449,56 @@ func _test_vehicles_and_destruction() -> void:
 	sfx._ready()
 	_check(sfx._streams.size() == SoundBank.KINDS.size() and sfx._players.size() == Sfx.POOL_SIZE, "the sound player builds every one-shot stream and an 8-voice pool")
 	sfx.free()
+
+
+func _test_valley_rules() -> void:
+	print("valley map: map choice, terrain, rocks, cottage, fireflies and foliage")
+	_check(MapSelect.parse_query("?map=valley") == MapSelect.VALLEY, "?map=valley opens the valley map on the web")
+	_check(MapSelect.from_args(PackedStringArray(["--map=valley"])) == MapSelect.VALLEY, "--map=valley opens the valley map on desktop")
+	_check(MapSelect.parse_query("?map=nope") == MapSelect.TEST, "an unknown map still opens the test level")
+	_check(ValleyRules.noise2(1.3, 4.7, 7) == ValleyRules.noise2(1.3, 4.7, 7), "terrain noise is the same every time for a seed")
+	var noise_ok := true
+	for i in 200:
+		var n := ValleyRules.noise2(float(i) * 0.37, float(i) * 0.91, 7)
+		if n < 0.0 or n > 1.0:
+			noise_ok = false
+	_check(noise_ok, "terrain noise stays between 0 and 1")
+	var height_ok := true
+	for xi in 40:
+		for zi in 40:
+			var h := ValleyRules.height(float(xi) * 3.0 - 60.0, float(zi) * 3.0 - 60.0, 7)
+			if h < -6.0 or h > 40.0:
+				height_ok = false
+	_check(height_ok, "terrain height stays in a sane range for the valley")
+	_check(ValleyRules.channel(0.0) > ValleyRules.channel(8.0), "the river channel is deepest at its centre")
+	_check(ValleyRules.ridge(30.0) > ValleyRules.ridge(2.0), "the valley walls rise away from the river")
+	var rock_a := ValleyRules.rock_point(3, 5, 12, 16, 9, 1.5)
+	var rock_b := ValleyRules.rock_point(3, 5, 12, 16, 9, 1.5)
+	_check(rock_a.is_equal_approx(rock_b), "a rock shape is the same every time for the same seed")
+	var rock_ok := true
+	for i in 50:
+		var dir := Vector3(sin(float(i)), cos(float(i) * 0.7), sin(float(i) * 1.3)).normalized()
+		var r := ValleyRules.rock_radius(dir, 9, 1.5)
+		if r < 1.5 * (1.0 - ValleyRules.ROCK_AMPLITUDE) - 0.001 or r > 1.5 * (1.0 + ValleyRules.ROCK_AMPLITUDE) + 0.001:
+			rock_ok = false
+	_check(rock_ok, "rock radius stays within its amplitude band")
+	_check(is_equal_approx(ValleyRules.flow_offset(1.0, 0.5), ValleyRules.flow_offset(3.0, 0.5)), "water flow repeats every full cycle, so it never grows")
+	var courses: Array = ValleyRules.cottage_courses(4.0, 3.0, 0.5, 1.0)
+	_check(courses.size() == 24, "a 4 m wall with 0.5 m courses and 1 m blocks has 24 blocks")
+	_check(is_equal_approx(courses[0].x, -1.5), "the first course starts half a block in from the corner")
+	_check(is_equal_approx(courses[4].x, -1.0), "the next course is shifted half a block (running bond)")
+	var inside := 0
+	for i in 300:
+		var f := ValleyRules.firefly_position(i, 20.0, 7)
+		if absf(f.x) <= 20.0 and absf(f.z) <= 20.0 and f.y >= 0.5 and f.y <= 3.5:
+			inside += 1
+	_check(inside == 300, "every firefly starts inside its hover box")
+	var scale_ok := true
+	for i in 100:
+		var v := ValleyRules.foliage_variant(i, 7)
+		if v["scale"] < 0.8 or v["scale"] > 1.2:
+			scale_ok = false
+	_check(scale_ok, "each plant's scale stays between 0.8 and 1.2, so plants vary")
 
 
 func _test_effects_and_fist() -> void:
