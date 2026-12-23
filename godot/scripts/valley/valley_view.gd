@@ -83,17 +83,8 @@ func _build_terrain() -> void:
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = mat
 	add_child(mi)
-
-	var body := StaticBody3D.new()
-	var shape := HeightMapShape3D.new()
-	shape.map_width = n
-	shape.map_height = n
-	shape.map_data = _heights
-	var col := CollisionShape3D.new()
-	col.shape = shape
-	col.scale = Vector3(CELL, 1.0, CELL)
-	body.add_child(col)
-	add_child(body)
+	# Collision comes from the same triangles as the visible ground, so the two cannot drift apart.
+	mi.create_trimesh_collision()
 
 
 ## Low ground is wet green-brown, higher ground greyer. Placeholder until PBR materials are added.
@@ -182,6 +173,7 @@ func _build_rocks() -> void:
 		mi.material_override = mat
 		mi.position = Vector3(x, y, z)
 		add_child(mi)
+		mi.create_trimesh_collision()
 
 
 ## One cottage: four walls of stone blocks laid in courses, a box collider per wall, and a two-slope roof.
