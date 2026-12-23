@@ -5,6 +5,7 @@ class_name InventoryMenu
 ## Large buttons, sized from the real view size (see PauseMenu). Runs while the game is paused.
 
 signal appearance_changed(appearance: Dictionary)
+signal body_changed(body_id: String)
 signal close_requested
 
 const CHARACTER_FIELDS := ["bodyType", "skinTone", "hairStyle", "hairColor", "eyeColor", "beard", "mustache"]
@@ -13,6 +14,7 @@ const TAB_CHARACTER := 0
 const TAB_OUTFIT := 1
 
 var _appearance: Dictionary = {}
+var _body: String = BodyChoice.PROCEDURAL
 var _tab: int = TAB_CHARACTER
 var _dim: ColorRect
 var _root: VBoxContainer
@@ -32,8 +34,9 @@ func _ready() -> void:
 
 
 ## Shows the inventory for the appearance the character is wearing now.
-func open(appearance: Dictionary) -> void:
+func open(appearance: Dictionary, body_id: String) -> void:
 	_appearance = CharacterAppearance.sanitize(appearance)
+	_body = BodyChoice.resolve(body_id)
 	visible = true
 	_layout()
 	_rebuild()
@@ -78,6 +81,15 @@ func _rebuild() -> void:
 
 
 func _build_character(list: VBoxContainer) -> void:
+	list.add_child(_header("Body"))
+	var bodies := _flow()
+	for id in BodyChoice.available():
+		bodies.add_child(_button(BodyChoice.label(id), func(): _choose_body(id), id == _body))
+	list.add_child(bodies)
+	if _body == BodyChoice.FREYA:
+		list.add_child(_note("Freya uses her own look. Choose Procedural to change face, hair and clothes."))
+		return
+
 	list.add_child(_header("Face presets"))
 	var row := _flow()
 	for preset in CharacterSchema.face_presets():
@@ -88,6 +100,9 @@ func _build_character(list: VBoxContainer) -> void:
 
 
 func _build_outfit(list: VBoxContainer) -> void:
+	if _body == BodyChoice.FREYA:
+		list.add_child(_note("Freya wears her own outfit. Choose Procedural in the Character tab to change clothes."))
+		return
 	list.add_child(_header("Outfit presets"))
 	var row := _flow()
 	for preset in CharacterOutfits.presets():
@@ -114,6 +129,13 @@ func _add_field(list: VBoxContainer, key: String) -> void:
 
 func _set_tab(tab: int) -> void:
 	_tab = tab
+	_rebuild()
+
+
+func _choose_body(id: String) -> void:
+	_body = BodyChoice.resolve(id)
+	BodyChoice.save(_body)
+	body_changed.emit(_body)
 	_rebuild()
 
 
@@ -157,6 +179,12 @@ func _flow() -> HFlowContainer:
 func _header(text: String) -> Label:
 	var l := _label(text, 28)
 	l.modulate = Color(1.0, 0.85, 0.4)
+	return l
+
+
+func _note(text: String) -> Label:
+	var l := _label(text, 22)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD
 	return l
 
 

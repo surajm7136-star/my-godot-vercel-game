@@ -51,6 +51,7 @@ func _ready() -> void:
 	var player: PlayerController = PLAYER_SCENE.instantiate()
 	add_child(player)
 	(player.model as CharacterModel).apply(CharacterSave.load_appearance())
+	BodyChoice.apply_saved(player.model as CharacterModel)
 	var camera_rig: ThirdPersonCamera = CAMERA_SCENE.instantiate()
 	add_child(camera_rig)
 	_ui = CanvasLayer.new()

@@ -29,10 +29,11 @@ const MinimapScript := preload("res://scripts/ui/minimap.gd")
 const InventoryRulesScript := preload("res://scripts/ui/inventory_rules.gd")
 const InventoryMenuScript := preload("res://scripts/ui/inventory_menu.gd")
 const CharacterSaveScript := preload("res://scripts/character/character_save.gd")
+const BodyChoiceScript := preload("res://scripts/character/body_choice.gd")
 
 ## Every _check() call below. If fewer run (for example because a script failed to load),
 ## the run fails instead of passing silently.
-const EXPECTED_CHECKS := 182
+const EXPECTED_CHECKS := 188
 
 var _passes: int = 0
 var _failures: int = 0
@@ -502,6 +503,13 @@ func _test_minimap_and_inventory() -> void:
 	_check(suited["top"] == "jacket" and suited["hairStyle"] == "long_wavy", "inventory: an outfit preset changes clothing and leaves hair alone")
 	_check(CharacterAppearance.equal(InventoryRulesScript.apply_outfit_preset(good, "no_such_outfit"), good), "inventory: an unknown outfit preset changes nothing")
 	_check(InventoryRulesScript.option_label("long_wavy") == "Long wavy", "inventory: option labels read as words")
+	_check(BodyChoiceScript.resolve("not_a_body") == BodyChoiceScript.PROCEDURAL, "body: an unknown body falls back to procedural")
+	_check(BodyChoiceScript.resolve(BodyChoiceScript.PROCEDURAL) == BodyChoiceScript.PROCEDURAL, "body: procedural is always allowed")
+	var freya_ok := ResourceLoader.exists(BodyChoiceScript.FREYA_PATH)
+	_check(BodyChoiceScript.resolve(BodyChoiceScript.FREYA) == (BodyChoiceScript.FREYA if freya_ok else BodyChoiceScript.PROCEDURAL), "body: Freya is used only when her file is in the build")
+	_check(BodyChoiceScript.available().size() == (2 if freya_ok else 1) and BodyChoiceScript.available()[0] == BodyChoiceScript.PROCEDURAL, "body: menu lists procedural first, Freya only when present")
+	_check(BodyChoiceScript.label(BodyChoiceScript.FREYA) == "Freya" and BodyChoiceScript.label(BodyChoiceScript.PROCEDURAL) == "Procedural", "body: labels read as names")
+	_check(not BodyChoiceScript.load_saved().is_empty(), "body: a saved body always resolves to a usable id")
 	_check(MinimapScript != null and InventoryMenuScript != null and CharacterSaveScript != null, "minimap and inventory scripts compile")
 
 

@@ -276,6 +276,7 @@ func _spawn_player() -> void:
 	_player = PLAYER_SCENE.instantiate()
 	add_child(_player)
 	(_player.model as CharacterModel).apply(CharacterSave.load_appearance())
+	BodyChoice.apply_saved(_player.model as CharacterModel)
 	_camera_rig = CAMERA_SCENE.instantiate()
 	add_child(_camera_rig)
 	var ui = CanvasLayer.new()

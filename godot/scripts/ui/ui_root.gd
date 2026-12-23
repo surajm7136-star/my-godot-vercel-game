@@ -45,6 +45,7 @@ func _ready() -> void:
 	settings_menu.back_requested.connect(_show_pause)
 	inventory.close_requested.connect(close_inventory)
 	inventory.appearance_changed.connect(_on_appearance_changed)
+	inventory.body_changed.connect(_on_body_changed)
 
 
 ## Called by a map view once the player exists. Gives the minimap its map and the inventory its character.
@@ -109,7 +110,7 @@ func open_inventory() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	pause_menu.visible = false
 	settings_menu.visible = false
-	inventory.open((_player.model as CharacterModel).appearance)
+	inventory.open((_player.model as CharacterModel).appearance, BodyChoice.load_saved())
 
 
 func close_inventory() -> void:
@@ -122,6 +123,19 @@ func _on_appearance_changed(appearance: Dictionary) -> void:
 	if _player == null:
 		return
 	(_player.model as CharacterModel).apply(appearance)
+	if _weapon != null:
+		_weapon.refresh_model()
+
+
+## Switches the player between the procedural body and Freya, then re-attaches the guns.
+func _on_body_changed(body_id: String) -> void:
+	if _player == null:
+		return
+	var model := _player.model as CharacterModel
+	if body_id == BodyChoice.FREYA:
+		model.use_scene(load(BodyChoice.FREYA_PATH))
+	else:
+		model.use_procedural()
 	if _weapon != null:
 		_weapon.refresh_model()
 

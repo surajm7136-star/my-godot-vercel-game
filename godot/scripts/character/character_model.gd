@@ -28,11 +28,104 @@ var _arm_len: float = 0.6  # shoulder to hand, used to place the gun
 var _torso_mid: float = 1.0
 var _seated: bool = false  # sitting on a vehicle: legs forward, no walk cycle
 var _chest_d: float = 0.1
+var _body_scene: Node3D = null  # imported body (Freya) when used; replaces the procedural body
+var _anim: AnimationPlayer = null  # the imported body's animations
+var _idle_anim := ""
+var _walk_anim := ""
 
 
 func _ready() -> void:
 	if appearance.is_empty():
 		apply(CharacterAppearance.default_appearance())
+
+
+## Replaces the procedural body with an imported scene (Freya). The scene is scaled to the character's height and
+## stands on the ground. Its idle and walk animations play with the movement. Guns attach to the body root, because
+## the imported rig's hand bone is not mapped yet.
+func use_scene(scene: PackedScene) -> void:
+	if scene == null:
+		return
+	var root := scene.instantiate() as Node3D
+	if root == null:
+		return
+	_clear_children()
+	var boxes: Array = []
+	_collect_boxes(root, Transform3D.IDENTITY, boxes)
+	if boxes.is_empty():
+		root.free()
+		return
+	var box: AABB = boxes[0]
+	for b in boxes:
+		box = box.merge(b)
+	var s := BodyChoice.FREYA_HEIGHT / maxf(box.size.y, 0.001)
+	root.scale = Vector3.ONE * s
+	root.position = Vector3(-box.get_center().x * s, -box.position.y * s, -box.get_center().z * s)
+	add_child(root)
+	_body_scene = root
+	_anim = _find_anim_player(root)
+	_pick_animations()
+	_play(_idle_anim)
+
+
+## Back to the procedural body, built from the current appearance.
+func use_procedural() -> void:
+	_body_scene = null
+	_anim = null
+	apply(appearance)
+
+
+func _clear_children() -> void:
+	for child in get_children():
+		remove_child(child)
+		child.free()
+	_pivots = {}
+	_held = null
+	_back = null
+
+
+func _collect_boxes(node: Node, xform: Transform3D, boxes: Array) -> void:
+	if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
+		boxes.append(xform * (node as MeshInstance3D).mesh.get_aabb())
+	for child in node.get_children():
+		if child is Node3D:
+			_collect_boxes(child, xform * (child as Node3D).transform, boxes)
+
+
+func _find_anim_player(node: Node) -> AnimationPlayer:
+	if node is AnimationPlayer:
+		return node
+	for child in node.get_children():
+		var found := _find_anim_player(child)
+		if found != null:
+			return found
+	return null
+
+
+## Chooses the idle and walk clips by name. Falls back to the first clip for both when names do not say.
+func _pick_animations() -> void:
+	_idle_anim = ""
+	_walk_anim = ""
+	if _anim == null:
+		return
+	var names := _anim.get_animation_list()
+	for n in names:
+		var low := String(n).to_lower()
+		if _walk_anim == "" and (low.contains("walk") or low.contains("run")):
+			_walk_anim = n
+		if _idle_anim == "" and (low.contains("idle") or low.contains("stand")):
+			_idle_anim = n
+	if _idle_anim == "" and names.size() > 0:
+		_idle_anim = names[0]
+	if _walk_anim == "":
+		_walk_anim = _idle_anim
+	for clip in [_idle_anim, _walk_anim]:
+		if clip != "":
+			_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+
+
+func _play(anim_name: String) -> void:
+	if _anim != null and anim_name != "" and _anim.current_animation != anim_name:
+		_anim.play(anim_name)
 
 
 ## Walk-cycle angle for a leg at this phase. blend (0..1) scales the swing down to nothing when standing still.
@@ -44,6 +137,8 @@ func _process(delta: float) -> void:
 	var speed := _measured_speed()
 	_smoothed_speed = lerpf(_smoothed_speed, speed, 1.0 - exp(-10.0 * delta))
 	var blend := clampf(_smoothed_speed / _FULL_SPEED, 0.0, 1.0)
+	if _body_scene != null:
+		_play(_walk_anim if blend > 0.2 else _idle_anim)
 	_phase = fmod(_phase + _smoothed_speed * delta * _STEP_RATE, TAU)
 	var swing := leg_angle(_phase, blend)
 	_set_pivot("hipL", swing)
@@ -89,8 +184,13 @@ func set_weapons(held: Node3D, back: Node3D) -> void:
 	_back = back
 	_aim_target = 1.0 if held != null else 0.0
 	if held != null and held.get_parent() == null:
-		(_pivots["shoulderR"] as Node3D).add_child(held)
-		held.position = Vector3(0.0, -_arm_len, 0.0)
+		var hand := _pivots.get("shoulderR") as Node3D
+		if hand != null:
+			hand.add_child(held)
+			held.position = Vector3(0.0, -_arm_len, 0.0)
+		else:
+			add_child(held)  # imported body: no shoulder bone, so the gun sits at a fixed spot in front of the chest
+			held.position = Vector3(0.3, 1.1, -0.35)
 	if back != null:
 		if back.get_parent() == null:
 			add_child(back)
@@ -121,6 +221,8 @@ func _set_pivot(name: String, angle: float) -> void:
 ## Rebuilds the body for a new appearance. Safe to call again at any time.
 func apply(input: Dictionary) -> void:
 	appearance = CharacterAppearance.sanitize(input)
+	if _body_scene != null:
+		return  # the imported body has its own look; face and clothing settings do not change it
 	for child in get_children():
 		remove_child(child)
 		child.free()
