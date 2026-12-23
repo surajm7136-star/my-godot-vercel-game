@@ -46,6 +46,7 @@ func _ready() -> void:
 	inventory.close_requested.connect(close_inventory)
 	inventory.appearance_changed.connect(_on_appearance_changed)
 	inventory.body_changed.connect(_on_body_changed)
+	inventory.freya_outfit_changed.connect(_on_freya_outfit_changed)
 
 
 ## Called by a map view once the player exists. Gives the minimap its map and the inventory its character.
@@ -110,7 +111,7 @@ func open_inventory() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	pause_menu.visible = false
 	settings_menu.visible = false
-	inventory.open((_player.model as CharacterModel).appearance, BodyChoice.load_saved())
+	inventory.open((_player.model as CharacterModel).appearance, BodyChoice.load_saved(), BodyChoice.load_outfit())
 
 
 func close_inventory() -> void:
@@ -134,10 +135,17 @@ func _on_body_changed(body_id: String) -> void:
 	var model := _player.model as CharacterModel
 	if body_id == BodyChoice.FREYA:
 		model.use_scene(load(BodyChoice.FREYA_PATH))
+		model.set_scene_outfit(BodyChoice.load_outfit())
 	else:
 		model.use_procedural()
 	if _weapon != null:
 		_weapon.refresh_model()
+
+
+## Freya's outfit style changed in the inventory.
+func _on_freya_outfit_changed(style: String) -> void:
+	if _player != null:
+		(_player.model as CharacterModel).set_scene_outfit(style)
 
 
 func _show_pause() -> void:

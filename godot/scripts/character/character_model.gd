@@ -4,6 +4,7 @@ class_name CharacterModel
 ## ported in spirit from src/render/characterModel.js. Faces +Z, matching the player's facing yaw. Feet are at y = 0.
 ## Walk cycle: legs and arms swing from hip and shoulder pivots, with a small bob. Speed comes from the parent
 ## CharacterBody3D's velocity, or from speed_override when the parent is not a physics body (NPCs).
+## An imported rig (Freya) can replace the procedural body: the same pivot names then drive her deform bones.
 ## Placeholder art: no glasses, watch, gloves, headwear, mask, backpack or accessories yet.
 
 const _SEGMENTS := 12
@@ -11,6 +12,12 @@ const _STEP_RATE := 2.2  # walk-cycle radians per metre travelled
 const _FULL_SPEED := 3.0  # speed (m/s) at which the swing reaches full amplitude
 const PUNCH_TIME := 0.26  # seconds for one punch
 const HOLD_ANGLE := 1.49  # right arm raised forward when holding a gun, close to horizontal
+## Pivot name to the imported rig's bone (Rigify deform bones, from the Freya model).
+const SCENE_BONES := {
+	"hipL": "DEF-thigh.L", "hipR": "DEF-thigh.R", "kneeL": "DEF-shin.L", "kneeR": "DEF-shin.R",
+	"shoulderL": "DEF-upper_arm.L", "shoulderR": "DEF-upper_arm.R", "elbowL": "DEF-forearm.L", "elbowR": "DEF-forearm.R",
+}
+const SCENE_HAND := "DEF-hand.R"
 
 ## Set to 0 or more to drive the walk cycle directly. Negative means read the parent's velocity.
 var speed_override: float = -1.0
@@ -29,9 +36,10 @@ var _torso_mid: float = 1.0
 var _seated: bool = false  # sitting on a vehicle: legs forward, no walk cycle
 var _chest_d: float = 0.1
 var _body_scene: Node3D = null  # imported body (Freya) when used; replaces the procedural body
-var _anim: AnimationPlayer = null  # the imported body's animations
-var _idle_anim := ""
-var _walk_anim := ""
+var _skeleton: Skeleton3D = null  # the imported body's rig
+var _bones: Dictionary = {}  # pivot name to bone index in _skeleton
+var _hand_att: BoneAttachment3D = null  # holds the gun in the imported body's right hand
+var _scene_outfit: String = BodyChoice.ORIGINAL
 
 
 func _ready() -> void:
@@ -40,8 +48,7 @@ func _ready() -> void:
 
 
 ## Replaces the procedural body with an imported scene (Freya). The scene is scaled to the character's height and
-## stands on the ground. Its idle and walk animations play with the movement. Guns attach to the body root, because
-## the imported rig's hand bone is not mapped yet.
+## stands on the ground. Its rig is posed by the same walk, aim and punch code as the procedural body.
 func use_scene(scene: PackedScene) -> void:
 	if scene == null:
 		return
@@ -62,23 +69,51 @@ func use_scene(scene: PackedScene) -> void:
 	root.position = Vector3(-box.get_center().x * s, -box.position.y * s, -box.get_center().z * s)
 	add_child(root)
 	_body_scene = root
-	_anim = _find_anim_player(root)
-	_pick_animations()
-	_play(_idle_anim)
+	_skeleton = _find_skeleton(root)
+	if _skeleton != null:
+		for pivot in SCENE_BONES:
+			var idx := _skeleton.find_bone(SCENE_BONES[pivot])
+			if idx >= 0:
+				_bones[pivot] = idx
+	set_scene_outfit(_scene_outfit)
 
 
 ## Back to the procedural body, built from the current appearance.
 func use_procedural() -> void:
 	_body_scene = null
-	_anim = null
+	_skeleton = null
+	_bones = {}
+	_hand_att = null
 	apply(appearance)
+
+
+## Freya's clothes: one of the BodyChoice outfit styles. "none" hides the clothing pieces, and "original" keeps their
+## own materials. Kept across body changes, so a new scene starts in the same outfit.
+func set_scene_outfit(style: String) -> void:
+	_scene_outfit = BodyChoice.resolve_outfit(style)
+	if _body_scene == null:
+		return
+	for part in BodyChoice.CLOTH_PARTS:
+		var mesh := _body_scene.find_child(part, true, false) as MeshInstance3D
+		if mesh == null:
+			continue
+		mesh.visible = _scene_outfit != BodyChoice.NONE
+		var colour := BodyChoice.outfit_colour(_scene_outfit, part)
+		if colour >= 0:
+			mesh.material_override = _material(colour, 0.85)
+		else:
+			mesh.material_override = null
 
 
 func _clear_children() -> void:
 	for child in get_children():
 		remove_child(child)
 		child.free()
+	_body_scene = null
 	_pivots = {}
+	_bones = {}
+	_skeleton = null
+	_hand_att = null
 	_held = null
 	_back = null
 
@@ -91,41 +126,14 @@ func _collect_boxes(node: Node, xform: Transform3D, boxes: Array) -> void:
 			_collect_boxes(child, xform * (child as Node3D).transform, boxes)
 
 
-func _find_anim_player(node: Node) -> AnimationPlayer:
-	if node is AnimationPlayer:
+func _find_skeleton(node: Node) -> Skeleton3D:
+	if node is Skeleton3D:
 		return node
 	for child in node.get_children():
-		var found := _find_anim_player(child)
+		var found := _find_skeleton(child)
 		if found != null:
 			return found
 	return null
-
-
-## Chooses the idle and walk clips by name. Falls back to the first clip for both when names do not say.
-func _pick_animations() -> void:
-	_idle_anim = ""
-	_walk_anim = ""
-	if _anim == null:
-		return
-	var names := _anim.get_animation_list()
-	for n in names:
-		var low := String(n).to_lower()
-		if _walk_anim == "" and (low.contains("walk") or low.contains("run")):
-			_walk_anim = n
-		if _idle_anim == "" and (low.contains("idle") or low.contains("stand")):
-			_idle_anim = n
-	if _idle_anim == "" and names.size() > 0:
-		_idle_anim = names[0]
-	if _walk_anim == "":
-		_walk_anim = _idle_anim
-	for clip in [_idle_anim, _walk_anim]:
-		if clip != "":
-			_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
-
-
-func _play(anim_name: String) -> void:
-	if _anim != null and anim_name != "" and _anim.current_animation != anim_name:
-		_anim.play(anim_name)
 
 
 ## Walk-cycle angle for a leg at this phase. blend (0..1) scales the swing down to nothing when standing still.
@@ -137,8 +145,6 @@ func _process(delta: float) -> void:
 	var speed := _measured_speed()
 	_smoothed_speed = lerpf(_smoothed_speed, speed, 1.0 - exp(-10.0 * delta))
 	var blend := clampf(_smoothed_speed / _FULL_SPEED, 0.0, 1.0)
-	if _body_scene != null:
-		_play(_walk_anim if blend > 0.2 else _idle_anim)
 	_phase = fmod(_phase + _smoothed_speed * delta * _STEP_RATE, TAU)
 	var swing := leg_angle(_phase, blend)
 	_set_pivot("hipL", swing)
@@ -157,8 +163,9 @@ func _process(delta: float) -> void:
 			elbow_r = -0.15
 	_set_pivot("shoulderR", arm_r)
 	_set_pivot("elbowR", elbow_r)
-	if _held != null:
-		_held.rotation.x = -arm_r  # keeps the gun level while the arm moves
+	# The imported hand follows its arm bone, so only the procedural gun needs the level-out.
+	if _held != null and _skeleton == null:
+		_held.rotation.x = -arm_r
 	if _seated:
 		_set_pivot("hipL", -1.5)
 		_set_pivot("hipR", -1.5)
@@ -188,8 +195,14 @@ func set_weapons(held: Node3D, back: Node3D) -> void:
 		if hand != null:
 			hand.add_child(held)
 			held.position = Vector3(0.0, -_arm_len, 0.0)
+		elif _skeleton != null:
+			if _hand_att == null:
+				_hand_att = BoneAttachment3D.new()
+				_hand_att.bone_name = SCENE_HAND
+				_skeleton.add_child(_hand_att)
+			_hand_att.add_child(held)
 		else:
-			add_child(held)  # imported body: no shoulder bone, so the gun sits at a fixed spot in front of the chest
+			add_child(held)
 			held.position = Vector3(0.3, 1.1, -0.35)
 	if back != null:
 		if back.get_parent() == null:
@@ -213,9 +226,12 @@ func _measured_speed() -> float:
 	return Vector2(body.velocity.x, body.velocity.z).length()
 
 
-func _set_pivot(name: String, angle: float) -> void:
-	if _pivots.has(name):
-		(_pivots[name] as Node3D).rotation.x = angle
+## Turns a pivot to an angle. A procedural pivot is a node; an imported body's pivot is a bone with the same rotation axis.
+func _set_pivot(pivot_name: String, angle: float) -> void:
+	if _pivots.has(pivot_name):
+		(_pivots[pivot_name] as Node3D).rotation.x = angle
+	elif _skeleton != null and _bones.has(pivot_name):
+		_skeleton.set_bone_pose_rotation(_bones[pivot_name], Quaternion(Vector3.RIGHT, angle))
 
 
 ## Rebuilds the body for a new appearance. Safe to call again at any time.
@@ -319,12 +335,12 @@ func apply(input: Dictionary) -> void:
 			_sphere(Vector3(0.0, head_y - head_h * 0.6, -head_d * 0.5), Vector3(head_w * 1.1, head_h * 1.4, head_d * 0.9), hair, self)
 
 
-func _pivot(name: String, pos: Vector3, parent: Node3D) -> Node3D:
+func _pivot(pivot_name: String, pos: Vector3, parent: Node3D) -> Node3D:
 	var node := Node3D.new()
-	node.name = name
+	node.name = pivot_name
 	node.position = pos
 	parent.add_child(node)
-	_pivots[name] = node
+	_pivots[pivot_name] = node
 	return node
 
 

@@ -33,7 +33,7 @@ const BodyChoiceScript := preload("res://scripts/character/body_choice.gd")
 
 ## Every _check() call below. If fewer run (for example because a script failed to load),
 ## the run fails instead of passing silently.
-const EXPECTED_CHECKS := 188
+const EXPECTED_CHECKS := 194
 
 var _passes: int = 0
 var _failures: int = 0
@@ -510,6 +510,12 @@ func _test_minimap_and_inventory() -> void:
 	_check(BodyChoiceScript.available().size() == (2 if freya_ok else 1) and BodyChoiceScript.available()[0] == BodyChoiceScript.PROCEDURAL, "body: menu lists procedural first, Freya only when present")
 	_check(BodyChoiceScript.label(BodyChoiceScript.FREYA) == "Freya" and BodyChoiceScript.label(BodyChoiceScript.PROCEDURAL) == "Procedural", "body: labels read as names")
 	_check(not BodyChoiceScript.load_saved().is_empty(), "body: a saved body always resolves to a usable id")
+	_check(BodyChoiceScript.resolve_outfit("not_an_outfit") == BodyChoiceScript.ORIGINAL, "freya outfit: an unknown style falls back to the original look")
+	_check(BodyChoiceScript.outfit_colour("sport", "Top") == 0x7a2f2f, "freya outfit: a style colours its clothing piece")
+	_check(BodyChoiceScript.outfit_colour(BodyChoiceScript.ORIGINAL, "Top") == -1 and BodyChoiceScript.outfit_colour(BodyChoiceScript.NONE, "Top") == -1, "freya outfit: original and no clothes do not set colours")
+	_check(BodyChoiceScript.OUTFITS.has(BodyChoiceScript.NONE) and BodyChoiceScript.CLOTH_PARTS.size() == 4, "freya outfit: the no clothes style and four clothing pieces exist")
+	_check(BodyChoiceScript.outfit_label(BodyChoiceScript.NONE) == "No clothes", "freya outfit: the no clothes style has a readable label")
+	_check(BodyChoiceScript.outfit_colour("street", "Top") != BodyChoiceScript.outfit_colour("sport", "Top"), "freya outfit: different styles look different")
 	_check(MinimapScript != null and InventoryMenuScript != null and CharacterSaveScript != null, "minimap and inventory scripts compile")
 
 

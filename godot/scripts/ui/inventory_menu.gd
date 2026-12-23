@@ -6,6 +6,7 @@ class_name InventoryMenu
 
 signal appearance_changed(appearance: Dictionary)
 signal body_changed(body_id: String)
+signal freya_outfit_changed(style: String)
 signal close_requested
 
 const CHARACTER_FIELDS := ["bodyType", "skinTone", "hairStyle", "hairColor", "eyeColor", "beard", "mustache"]
@@ -15,6 +16,7 @@ const TAB_OUTFIT := 1
 
 var _appearance: Dictionary = {}
 var _body: String = BodyChoice.PROCEDURAL
+var _outfit: String = BodyChoice.ORIGINAL  # Freya's outfit style
 var _tab: int = TAB_CHARACTER
 var _dim: ColorRect
 var _root: VBoxContainer
@@ -34,9 +36,10 @@ func _ready() -> void:
 
 
 ## Shows the inventory for the appearance the character is wearing now.
-func open(appearance: Dictionary, body_id: String) -> void:
+func open(appearance: Dictionary, body_id: String, outfit: String) -> void:
 	_appearance = CharacterAppearance.sanitize(appearance)
 	_body = BodyChoice.resolve(body_id)
+	_outfit = BodyChoice.resolve_outfit(outfit)
 	visible = true
 	_layout()
 	_rebuild()
@@ -101,7 +104,12 @@ func _build_character(list: VBoxContainer) -> void:
 
 func _build_outfit(list: VBoxContainer) -> void:
 	if _body == BodyChoice.FREYA:
-		list.add_child(_note("Freya wears her own outfit. Choose Procedural in the Character tab to change clothes."))
+		list.add_child(_header("Freya outfit"))
+		var styles := _flow()
+		for style in BodyChoice.OUTFITS:
+			styles.add_child(_button(BodyChoice.outfit_label(style), func(): _choose_outfit(style), style == _outfit))
+		list.add_child(styles)
+		list.add_child(_note("Freya's face and hair stay as they are. Choose Procedural in the Character tab to change them."))
 		return
 	list.add_child(_header("Outfit presets"))
 	var row := _flow()
@@ -134,8 +142,15 @@ func _set_tab(tab: int) -> void:
 
 func _choose_body(id: String) -> void:
 	_body = BodyChoice.resolve(id)
-	BodyChoice.save(_body)
+	BodyChoice.save(_body, _outfit)
 	body_changed.emit(_body)
+	_rebuild()
+
+
+func _choose_outfit(style: String) -> void:
+	_outfit = BodyChoice.resolve_outfit(style)
+	BodyChoice.save(_body, _outfit)
+	freya_outfit_changed.emit(_outfit)
 	_rebuild()
 
 
