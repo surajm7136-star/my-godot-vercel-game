@@ -216,3 +216,5 @@ Requested by the user to get volumetric light, shadows and mist on the new valle
 | Firefly placement rules | Rules only | Bounds | Not tested | **No firefly particles yet.** |
 
 **Not built yet from the brief:** the waterfall, volumetric light and mist, smoke and spray particles, fireflies, foliage, moss, PBR detail textures and normal maps, the sunset cycle, and the lit cottage windows. Each needs a device check before it is claimed as working.
+
+CI for the valley stage 1 pass: run 51421862966, RESULT 322 passed, 0 failed, 322 of 322 expected checks ran, no SCRIPT ERROR; export and deploy succeeded.
