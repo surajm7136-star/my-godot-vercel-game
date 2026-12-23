@@ -23,6 +23,8 @@ const COTTAGE_H := 3.0
 const COURSE_H := 0.5
 const BLOCK_W := 1.0
 const WALL_T := 0.5
+const SHOWCASE_PATH := "res://assets/characters/showcase.glb"
+const SHOWCASE_POS := Vector2(-8.0, 24.0)
 
 var _heights := PackedFloat32Array()
 var _water_mat: ShaderMaterial = null
@@ -37,6 +39,7 @@ func _ready() -> void:
 	_build_river()
 	_build_rocks()
 	_build_cottage()
+	_build_showcase()
 	_spawn_player()
 
 
@@ -235,6 +238,37 @@ func _build_cottage() -> void:
 		roof.position = centre + Vector3(0.0, COTTAGE_H + 0.9, side_sign * COTTAGE_W * 0.25)
 		roof.rotation.x = -side_sign * 0.55
 		add_child(roof)
+
+
+## Showcase statue: the downloaded character model, if the release has one. It stands near the spawn, faces the spawn
+## point, and plays its first animation. Skipped quietly when the file is missing.
+func _build_showcase() -> void:
+	if not ResourceLoader.exists(SHOWCASE_PATH):
+		return
+	var scene: PackedScene = load(SHOWCASE_PATH)
+	var root := scene.instantiate() as Node3D
+	if root == null:
+		return
+	var x := SHOWCASE_POS.x
+	var z := SHOWCASE_POS.y
+	root.position = Vector3(x, ValleyRules.height(x, z, SEED), z)
+	root.rotation.y = atan2(0.0 - x, 30.0 - z)
+	add_child(root)
+	var anim := _find_animation_player(root)
+	if anim != null and anim.get_animation_list().size() > 0:
+		var names := anim.get_animation_list()
+		anim.get_animation(names[0]).loop_mode = Animation.LOOP_LINEAR
+		anim.play(names[0])
+
+
+func _find_animation_player(node: Node) -> AnimationPlayer:
+	if node is AnimationPlayer:
+		return node
+	for child in node.get_children():
+		var found := _find_animation_player(child)
+		if found != null:
+			return found
+	return null
 
 
 func _spawn_player() -> void:

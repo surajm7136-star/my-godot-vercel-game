@@ -77,6 +77,20 @@ jobs:
           ls "$TEMPLATE_DIR" | head -n 20
           godot --version
 
+      - name: Fetch showcase character model (optional)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p godot/assets/characters/download
+          if gh release download assets-character-v1 --pattern "*.glb" --dir godot/assets/characters/download --clobber; then
+            first=$(ls godot/assets/characters/download/*.glb | head -n 1)
+            mv "$first" godot/assets/characters/showcase.glb
+            echo "Showcase model fetched from the release."
+          else
+            echo "No .glb on the assets-character-v1 release yet; the valley showcase is skipped."
+          fi
+          rm -rf godot/assets/characters/download
+
       - name: Import project resources
         run: godot --headless --path godot --import || true
 
