@@ -43,6 +43,11 @@ static func resolve_outfit(style) -> String:
 	return style if style is String and OUTFITS.has(style) else ORIGINAL
 
 
+## Bone name as compared for matching: dots and underscores count as the same character.
+static func bone_key(bone_name: String) -> String:
+	return bone_name.replace(".", "_")
+
+
 static func label(id: String) -> String:
 	return "Freya" if id == FREYA else "Procedural"
 

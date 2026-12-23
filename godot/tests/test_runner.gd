@@ -33,7 +33,7 @@ const BodyChoiceScript := preload("res://scripts/character/body_choice.gd")
 
 ## Every _check() call below. If fewer run (for example because a script failed to load),
 ## the run fails instead of passing silently.
-const EXPECTED_CHECKS := 194
+const EXPECTED_CHECKS := 196
 
 var _passes: int = 0
 var _failures: int = 0
@@ -516,6 +516,8 @@ func _test_minimap_and_inventory() -> void:
 	_check(BodyChoiceScript.OUTFITS.has(BodyChoiceScript.NONE) and BodyChoiceScript.CLOTH_PARTS.size() == 4, "freya outfit: the no clothes style and four clothing pieces exist")
 	_check(BodyChoiceScript.outfit_label(BodyChoiceScript.NONE) == "No clothes", "freya outfit: the no clothes style has a readable label")
 	_check(BodyChoiceScript.outfit_colour("street", "Top") != BodyChoiceScript.outfit_colour("sport", "Top"), "freya outfit: different styles look different")
+	_check(BodyChoiceScript.bone_key("DEF-thigh.L") == BodyChoiceScript.bone_key("DEF-thigh_L"), "freya bones: a dot and an underscore name the same bone")
+	_check(BodyChoiceScript.bone_key("DEF-thigh.L") != BodyChoiceScript.bone_key("DEF-thigh.R"), "freya bones: left and right bones stay distinct")
 	_check(MinimapScript != null and InventoryMenuScript != null and CharacterSaveScript != null, "minimap and inventory scripts compile")
 
 

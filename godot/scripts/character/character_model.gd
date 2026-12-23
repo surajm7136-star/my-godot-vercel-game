@@ -16,8 +16,8 @@ const HOLD_ANGLE := 1.49  # right arm raised forward when holding a gun, close t
 const SCENE_BONES := {
 	"hipL": "DEF-thigh.L", "hipR": "DEF-thigh.R", "kneeL": "DEF-shin.L", "kneeR": "DEF-shin.R",
 	"shoulderL": "DEF-upper_arm.L", "shoulderR": "DEF-upper_arm.R", "elbowL": "DEF-forearm.L", "elbowR": "DEF-forearm.R",
+	"hand": "DEF-hand.R",
 }
-const SCENE_HAND := "DEF-hand.R"
 
 ## Set to 0 or more to drive the walk cycle directly. Negative means read the parent's velocity.
 var speed_override: float = -1.0
@@ -36,8 +36,7 @@ var _torso_mid: float = 1.0
 var _seated: bool = false  # sitting on a vehicle: legs forward, no walk cycle
 var _chest_d: float = 0.1
 var _body_scene: Node3D = null  # imported body (Freya) when used; replaces the procedural body
-var _skeleton: Skeleton3D = null  # the imported body's rig
-var _bones: Dictionary = {}  # pivot name to bone index in _skeleton
+var _bone_targets: Dictionary = {}  # pivot name to an Array of [Skeleton3D, bone index], one per matching skeleton
 var _hand_att: BoneAttachment3D = null  # holds the gun in the imported body's right hand
 var _scene_outfit: String = BodyChoice.ORIGINAL
 
@@ -69,20 +68,16 @@ func use_scene(scene: PackedScene) -> void:
 	root.position = Vector3(-box.get_center().x * s, -box.position.y * s, -box.get_center().z * s)
 	add_child(root)
 	_body_scene = root
-	_skeleton = _find_skeleton(root)
-	if _skeleton != null:
-		for pivot in SCENE_BONES:
-			var idx := _skeleton.find_bone(SCENE_BONES[pivot])
-			if idx >= 0:
-				_bones[pivot] = idx
+	_bone_targets = _find_bone_targets(root)
+	if _bone_targets.is_empty():
+		push_warning("Freya: no bones matched the pose names, so she will not animate.")
 	set_scene_outfit(_scene_outfit)
 
 
 ## Back to the procedural body, built from the current appearance.
 func use_procedural() -> void:
 	_body_scene = null
-	_skeleton = null
-	_bones = {}
+	_bone_targets = {}
 	_hand_att = null
 	apply(appearance)
 
@@ -94,7 +89,7 @@ func set_scene_outfit(style: String) -> void:
 	if _body_scene == null:
 		return
 	for part in BodyChoice.CLOTH_PARTS:
-		var mesh := _body_scene.find_child(part, true, false) as MeshInstance3D
+		var mesh := _find_cloth_mesh(_body_scene, part)
 		if mesh == null:
 			continue
 		mesh.visible = _scene_outfit != BodyChoice.NONE
@@ -105,14 +100,27 @@ func set_scene_outfit(style: String) -> void:
 			mesh.material_override = null
 
 
+## The clothing mesh for a part, matched by node name or mesh name, so a renamed node still counts.
+func _find_cloth_mesh(node: Node, part: String) -> MeshInstance3D:
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		var mesh_name := mi.mesh.resource_name if mi.mesh != null else ""
+		if String(mi.name) == part or String(mi.name).begins_with(part) or mesh_name == part:
+			return mi
+	for child in node.get_children():
+		var found := _find_cloth_mesh(child, part)
+		if found != null:
+			return found
+	return null
+
+
 func _clear_children() -> void:
 	for child in get_children():
 		remove_child(child)
 		child.free()
 	_body_scene = null
 	_pivots = {}
-	_bones = {}
-	_skeleton = null
+	_bone_targets = {}
 	_hand_att = null
 	_held = null
 	_back = null
@@ -126,14 +134,28 @@ func _collect_boxes(node: Node, xform: Transform3D, boxes: Array) -> void:
 			_collect_boxes(child, xform * (child as Node3D).transform, boxes)
 
 
-func _find_skeleton(node: Node) -> Skeleton3D:
+## Every skeleton under the scene, matched to the pose bones by name. The importer may rename bones with dots or
+## underscores, so both are compared as underscores. A bone can exist in several skeletons, and all of them are posed.
+func _find_bone_targets(root: Node) -> Dictionary:
+	var targets := {}
+	var skeletons: Array = []
+	_collect_skeletons(root, skeletons)
+	for skel in skeletons:
+		for i in (skel as Skeleton3D).get_bone_count():
+			var key := BodyChoice.bone_key((skel as Skeleton3D).get_bone_name(i))
+			for pivot in SCENE_BONES:
+				if key == BodyChoice.bone_key(SCENE_BONES[pivot]):
+					if not targets.has(pivot):
+						targets[pivot] = []
+					targets[pivot].append([skel, i])
+	return targets
+
+
+func _collect_skeletons(node: Node, out: Array) -> void:
 	if node is Skeleton3D:
-		return node
+		out.append(node)
 	for child in node.get_children():
-		var found := _find_skeleton(child)
-		if found != null:
-			return found
-	return null
+		_collect_skeletons(child, out)
 
 
 ## Walk-cycle angle for a leg at this phase. blend (0..1) scales the swing down to nothing when standing still.
@@ -164,7 +186,7 @@ func _process(delta: float) -> void:
 	_set_pivot("shoulderR", arm_r)
 	_set_pivot("elbowR", elbow_r)
 	# The imported hand follows its arm bone, so only the procedural gun needs the level-out.
-	if _held != null and _skeleton == null:
+	if _held != null and _body_scene == null:
 		_held.rotation.x = -arm_r
 	if _seated:
 		_set_pivot("hipL", -1.5)
@@ -195,11 +217,13 @@ func set_weapons(held: Node3D, back: Node3D) -> void:
 		if hand != null:
 			hand.add_child(held)
 			held.position = Vector3(0.0, -_arm_len, 0.0)
-		elif _skeleton != null:
+		elif _bone_targets.has("hand"):
 			if _hand_att == null:
+				var target: Array = _bone_targets["hand"][0]
+				var skel := target[0] as Skeleton3D
 				_hand_att = BoneAttachment3D.new()
-				_hand_att.bone_name = SCENE_HAND
-				_skeleton.add_child(_hand_att)
+				_hand_att.bone_name = skel.get_bone_name(target[1])
+				skel.add_child(_hand_att)
 			_hand_att.add_child(held)
 		else:
 			add_child(held)
@@ -230,8 +254,10 @@ func _measured_speed() -> float:
 func _set_pivot(pivot_name: String, angle: float) -> void:
 	if _pivots.has(pivot_name):
 		(_pivots[pivot_name] as Node3D).rotation.x = angle
-	elif _skeleton != null and _bones.has(pivot_name):
-		_skeleton.set_bone_pose_rotation(_bones[pivot_name], Quaternion(Vector3.RIGHT, angle))
+	elif _bone_targets.has(pivot_name):
+		var q := Quaternion(Vector3.RIGHT, angle)
+		for target in _bone_targets[pivot_name]:
+			(target[0] as Skeleton3D).set_bone_pose_rotation(target[1], q)
 
 
 ## Rebuilds the body for a new appearance. Safe to call again at any time.
