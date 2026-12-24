@@ -169,6 +169,8 @@ func _process(delta: float) -> void:
 	var blend := clampf(_smoothed_speed / _FULL_SPEED, 0.0, 1.0)
 	_phase = fmod(_phase + _smoothed_speed * delta * _STEP_RATE, TAU)
 	var swing := leg_angle(_phase, blend)
+	if _body_scene != null:
+		_body_scene.rotation.z = swing * 0.12  # sway side to side with each step, about the feet
 	_set_pivot("hipL", swing)
 	_set_pivot("hipR", -swing)
 	_set_pivot("shoulderL", -swing * 0.8)
@@ -250,14 +252,11 @@ func _measured_speed() -> float:
 	return Vector2(body.velocity.x, body.velocity.z).length()
 
 
-## Turns a pivot to an angle. A procedural pivot is a node; an imported body's pivot is a bone with the same rotation axis.
+## Turns a procedural pivot to an angle. An imported body's bones are not posed: rotating them flipped Freya's legs,
+## so her walk is a whole-body sway in _process instead.
 func _set_pivot(pivot_name: String, angle: float) -> void:
 	if _pivots.has(pivot_name):
 		(_pivots[pivot_name] as Node3D).rotation.x = angle
-	elif _bone_targets.has(pivot_name):
-		var q := Quaternion(Vector3.RIGHT, angle)
-		for target in _bone_targets[pivot_name]:
-			(target[0] as Skeleton3D).set_bone_pose_rotation(target[1], q)
 
 
 ## Rebuilds the body for a new appearance. Safe to call again at any time.
