@@ -557,7 +557,7 @@ func _test_vehicle_details() -> void:
 	_check(car_names_a == car_names_b and car_names_a.size() > 0, "car parts: the same car builds the same named parts every time")
 	var car_parts = CarPartsScript.new(Node3D.new(), 0x3a6fb0).build()
 	_check(car_parts.spins.size() == 4 and car_parts.steer.size() == 2, "car parts: four spinning wheels, two of which steer")
-	_check(car_parts.meshes.size() >= 60, "car parts: at least 60 separate parts, each its own mesh")
+	_check(car_parts.meshes.size() == 6, "car parts: the car is six draw calls: body, glass and four wheels")
 
 	var cube_detail := VehicleDetailsScript.new()
 	cube_detail.cube(Vector3.ZERO, Vector3.ONE, 0x888888)

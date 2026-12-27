@@ -251,3 +251,11 @@ CI for this pass: run 52094550833, RESULT 367 passed, 0 failed, 367 of 367 expec
 - Test: a floor normal is not a wall hit; a side normal is (1 check).
 - CI: run for commit 46c4dfc, RESULT 368 passed, 0 failed, 368 of 368 expected checks ran, no SCRIPT ERROR. Not yet checked on a device.
 
+## Blank screen on the phone: likely cause and fix
+
+- Symptom: after the NPC traffic commit (1939e77) the phone showed only the sky, the HUD and the touch buttons. The city, the player and the cars were not drawn. Draw calls showed 51.
+- Likely cause: each car was about 96 separate mesh nodes. With two player cars and four NPC cars, the scene had roughly 576 extra mesh nodes. The city code already records that per-object meshes once stopped the whole world drawing on the device.
+- Fix: the car is now six meshes (Body, Glass and four Wheel meshes, each merged) instead of one mesh per part. Wheels stay separate so they can spin and steer.
+- Test: the car builds six meshes, with four spinning wheels and two steering (checked in CI).
+- Not confirmed: this is the most likely cause from the code and the timeline. It is not confirmed on a phone. Check the device after this commit.
+
