@@ -235,3 +235,13 @@ CI for the valley stage 1 pass: run 51421862966, RESULT 322 passed, 0 failed, 32
 **Not done from the request:** a seated pose check for every vehicle, cabin seats in the helicopter and jet, keyboard VIEW key, and a device check of all of the above.
 
 CI for this pass: run 52092582115 (driving controls), RESULT 366 passed, 0 failed, 366 of 366 expected checks ran, no SCRIPT ERROR. The car parts pass: CI run 52093695086 (commit dd90fde), RESULT 366 passed, 0 failed, 366 of 366 expected checks ran, no SCRIPT ERROR; export and deploy succeeded.
+
+## NPC traffic in the city
+
+| System | Implemented | Automated tests | Editor/device | Notes |
+|---|---|---|---|---|
+| NPC cars and bikes | Eight extra vehicles on reachable ground, seeded. Four cars and bikes drive a 20 m square loop; the rest are parked. | Heading helper for steering tested (1 check) | Not tested on a device | Routes are not checked against buildings: a driving NPC can hit a wall, stops after 2.5 s stuck, then skips to the next point. |
+| Taking over an NPC car | Getting in stops its autopilot; it stays parked after you leave | Not testable headless | Not tested on a device | NPC cars keep their route only until a player gets in. |
+
+CI for this pass: run 52094550833, RESULT 367 passed, 0 failed, 367 of 367 expected checks ran, no SCRIPT ERROR; export and deploy succeeded.
+
