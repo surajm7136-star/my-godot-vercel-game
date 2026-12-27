@@ -38,6 +38,7 @@ var _camera_rig: ThirdPersonCamera = null
 var _driving: Vehicle = null
 var _saved_layer: int = 1
 var _saved_mask: int = 1
+var _cockpit := false  # the view from inside the vehicle being driven
 var _ground_rects: Array = []
 
 
@@ -119,6 +120,9 @@ func _process(_delta: float) -> void:
 		return
 	if _driving != null:
 		_seat_rider()
+		if Input.is_action_just_pressed("camera_view"):
+			_toggle_cockpit()
+		_ui.touch.set_speed_kmh(VehicleRules.kmh(_driving.speed))
 	if Input.is_action_just_pressed("interact"):
 		if _driving != null:
 			_exit_vehicle()
@@ -147,7 +151,15 @@ func _enter_nearest_vehicle() -> void:
 	_player.set_physics_process(false)
 	(_player.model as CharacterModel).set_seated(true)
 	_camera_rig.set_target(best)
+	_ui.touch.set_vehicle_mode(true, bool(best.spec["air"]))
 	_seat_rider()
+
+
+## VIEW switches between the chase camera and the view from the driver's seat.
+func _toggle_cockpit() -> void:
+	_cockpit = not _cockpit
+	_camera_rig.set_cockpit(_cockpit, _driving.eye_point())
+	(_player.model as CharacterModel).visible = not _cockpit
 
 
 func _seat_rider() -> void:
@@ -174,6 +186,10 @@ func _end_driving(at: Vector3) -> void:
 	_driving.set_driver(false)
 	_driving = null
 	(_player.model as CharacterModel).set_seated(false)
+	_cockpit = false
+	_camera_rig.set_cockpit(false)
+	(_player.model as CharacterModel).visible = true
+	_ui.touch.set_vehicle_mode(false)
 	_player.collision_layer = _saved_layer
 	_player.collision_mask = _saved_mask
 	_player.set_physics_process(true)

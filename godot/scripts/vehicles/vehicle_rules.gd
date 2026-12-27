@@ -12,10 +12,15 @@ const HANDBRAKE_MULT := 3.0
 
 const CATALOG := {
 	"bike": {"name": "Motorbike", "air": false, "max_speed": 26.0, "reverse": 6.0, "accel": 12.0, "brake": 14.0, "turn_rate": 2.8, "health": 220.0, "colour": 0x2d3a4a},
-	"car": {"name": "Car", "air": false, "max_speed": 34.0, "reverse": 8.0, "accel": 11.0, "brake": 12.0, "turn_rate": 2.0, "health": 600.0, "colour": 0x8a2b2b},
+	"car": {"name": "Car", "air": false, "max_speed": 120.0 / 3.6, "reverse": 8.0, "accel": 11.0, "brake": 12.0, "turn_rate": 2.0, "health": 600.0, "colour": 0x8a2b2b},
 	"helicopter": {"name": "Helicopter", "air": true, "max_speed": 32.0, "reverse": 10.0, "accel": 10.0, "brake": 8.0, "turn_rate": 1.6, "climb": 7.0, "min_alt": 0.0, "max_alt": 60.0, "health": 500.0, "colour": 0x4d5a3a},
 	"jet": {"name": "Fighter jet", "air": true, "max_speed": 80.0, "reverse": 0.0, "accel": 26.0, "brake": 10.0, "turn_rate": 1.1, "climb": 12.0, "min_alt": 3.0, "max_alt": 120.0, "health": 400.0, "colour": 0x5e6670},
 }
+
+
+## Metres per second to km/h, for the speed readout.
+static func kmh(speed: float) -> float:
+	return absf(speed) * 3.6
 
 
 static func forward_of(heading: float) -> Vector3:

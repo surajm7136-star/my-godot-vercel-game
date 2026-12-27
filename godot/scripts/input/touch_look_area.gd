@@ -25,6 +25,6 @@ func _input(event: InputEvent) -> void:
 
 func _over_button(pos: Vector2) -> bool:
 	for button in get_tree().get_nodes_in_group("touch_buttons"):
-		if button is Control and button.get_global_rect().has_point(pos):
+		if button is Control and button.is_visible_in_tree() and button.get_global_rect().has_point(pos):
 			return true
 	return false

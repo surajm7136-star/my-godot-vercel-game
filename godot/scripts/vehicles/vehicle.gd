@@ -16,6 +16,8 @@ var heading: float = 0.0
 var altitude: float = 0.0
 var health: float = 100.0
 var driver_on: bool = false
+
+const EYE_ABOVE_SEAT := 0.7  # metres from the seat to the rider's eyes
 var _sfx: Sfx = null
 var _engine: AudioStreamPlayer = null
 var _rotor: Node3D = null
@@ -64,6 +66,11 @@ func seat_point() -> Vector3:
 	return Vector3(0.0, _seat_height(), 0.0)
 
 
+## Where the rider's eyes are, in this vehicle's local space, for the inside camera.
+func eye_point() -> Vector3:
+	return seat_point() + Vector3(0.0, EYE_ABOVE_SEAT, 0.0)
+
+
 func set_driver(on: bool) -> void:
 	if _dead:
 		return
@@ -85,7 +92,12 @@ func _physics_process(delta: float) -> void:
 	var handbrake := false
 	if driver_on:
 		var mv: Vector2 = get_node("/root/GameInput").get_move_vector()
-		throttle = mv.y
+		var pedal := 0.0
+		if Input.is_action_pressed("drive_gas"):
+			pedal += 1.0
+		if Input.is_action_pressed("drive_brake"):
+			pedal -= 1.0
+		throttle = clampf(mv.y + pedal, -1.0, 1.0)
 		steer = mv.x
 		if bool(spec["air"]):
 			if Input.is_action_pressed("jump"):

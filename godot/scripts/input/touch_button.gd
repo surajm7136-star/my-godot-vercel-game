@@ -20,6 +20,11 @@ func is_held() -> bool:
 
 
 func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		if _finger != -1:
+			_finger = -1
+			GameInput.release_action(action_name)
+		return
 	if event is InputEventScreenTouch:
 		if event.pressed and _finger == -1 and get_global_rect().has_point(event.position):
 			_finger = event.index

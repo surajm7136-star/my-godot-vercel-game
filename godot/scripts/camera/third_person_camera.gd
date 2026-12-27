@@ -25,6 +25,8 @@ class_name ThirdPersonCamera
 
 var _target: Node3D = null
 var _yaw: float = 0.0
+var _cockpit := false
+var _cockpit_local := Vector3.ZERO
 var _elevation: float = deg_to_rad(15.0)
 var _distance: float = 4.5
 var _distance_goal: float = 4.5
@@ -50,6 +52,18 @@ func snap_to_target() -> void:
 		global_position = _target.global_position + Vector3.UP * pivot_height
 
 
+## Inside view: the camera sits at eye_local (in the target's space) and starts facing the target's nose.
+func set_cockpit(on: bool, eye_local: Vector3 = Vector3.ZERO) -> void:
+	_cockpit = on
+	_cockpit_local = eye_local
+	if on and _target != null:
+		_yaw = _target.rotation.y
+
+
+func is_cockpit() -> bool:
+	return _cockpit
+
+
 func get_yaw() -> float:
 	return _yaw
 
@@ -60,6 +74,12 @@ func _process(delta: float) -> void:
 		_orbit(look, touch_orbit_speed * float(GameSettings.get_value("touch_sensitivity")))
 
 	if _target == null:
+		return
+	if _cockpit:
+		global_position = _target.global_transform * _cockpit_local
+		_arm.spring_length = 0.0
+		rotation.y = _yaw
+		_arm.rotation.x = -_elevation
 		return
 	var goal := _target.global_position + Vector3.UP * pivot_height
 	global_position = global_position.lerp(goal, 1.0 - exp(-follow_speed * delta))

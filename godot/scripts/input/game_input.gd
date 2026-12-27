@@ -6,6 +6,9 @@ extends Node
 ## touch_look_delta, and press/release named actions. Gameplay code therefore
 ## never needs to know whether input came from a touchscreen or a keyboard.
 
+## Actions that exist only on touch screens (the car pedals and the camera view button).
+const TOUCH_ONLY_ACTIONS := [&"drive_gas", &"drive_brake", &"camera_view"]
+
 const KEY_BINDINGS := {
 	"move_forward": [KEY_W, KEY_UP],
 	"move_back": [KEY_S, KEY_DOWN],
@@ -45,6 +48,9 @@ func _input(event: InputEvent) -> void:
 
 
 func _register_actions() -> void:
+	for action_name in TOUCH_ONLY_ACTIONS:
+		if not InputMap.has_action(action_name):
+			InputMap.add_action(action_name)
 	for action_name in KEY_BINDINGS:
 		if not InputMap.has_action(action_name):
 			InputMap.add_action(action_name)
