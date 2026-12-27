@@ -245,3 +245,9 @@ CI for this pass: run 52092582115 (driving controls), RESULT 366 passed, 0 faile
 
 CI for this pass: run 52094550833, RESULT 367 passed, 0 failed, 367 of 367 expected checks ran, no SCRIPT ERROR; export and deploy succeeded.
 
+## Car speed fix
+
+- Cause: every slide contact counted as a crash, including the road. A car on the road lost 70% of its speed every 0.4 s, so it crawled like walking pace. Only steep contacts (walls, cars, pillars) count now.
+- Test: a floor normal is not a wall hit; a side normal is (1 check).
+- CI: run for commit 46c4dfc, RESULT 368 passed, 0 failed, 368 of 368 expected checks ran, no SCRIPT ERROR. Not yet checked on a device.
+
