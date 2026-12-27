@@ -259,3 +259,9 @@ CI for this pass: run 52094550833, RESULT 367 passed, 0 failed, 367 of 367 expec
 - Test: the car builds six meshes, with four spinning wheels and two steering (checked in CI).
 - Not confirmed: this is the most likely cause from the code and the timeline. It is not confirmed on a phone. Check the device after this commit.
 
+## Vehicle markers on the minimap
+
+- Every working vehicle shows as a coloured dot: bikes purple, cars red, helicopters cyan, jets green. Wrecks are left off.
+- The markers refresh four times a second, so NPC cars move on the map.
+- Test: compiles and the test suite passes (CI). Not checked on a device; the marker colours are not yet balanced against the terrain.
+

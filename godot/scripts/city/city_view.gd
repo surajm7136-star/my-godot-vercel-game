@@ -41,6 +41,25 @@ var _driving: Vehicle = null
 var _saved_layer: int = 1
 var _saved_mask: int = 1
 var _cockpit := false  # the view from inside the vehicle being driven
+var _marker_timer := 0.0
+const VEHICLE_MARKER_INTERVAL := 0.25  # seconds between minimap refreshes, so moving NPC cars stay on the map
+const VEHICLE_MARKER_COLOURS := {
+	"bike": Color(0.75, 0.5, 1.0),
+	"car": Color(1.0, 0.45, 0.35),
+	"helicopter": Color(0.35, 0.95, 0.95),
+	"jet": Color(0.5, 1.0, 0.45),
+}
+
+
+## One minimap marker per working vehicle, coloured by kind. Wrecks are left off the map.
+func _vehicle_markers() -> Array:
+	var markers: Array = []
+	for node in get_children():
+		if node is Vehicle and not node.is_wrecked():
+			var v := node as Vehicle
+			var p := Vector2(v.global_position.x, v.global_position.z)
+			markers.append({"pos": p, "colour": VEHICLE_MARKER_COLOURS.get(v.kind, Color.WHITE)})
+	return markers
 var _ground_rects: Array = []
 
 
@@ -140,9 +159,13 @@ func _spawn_traffic(player_vehicle_spots: Array, sfx: Sfx) -> void:
 
 ## E (or the USE button) gets in the nearest working vehicle, or gets out of the one being driven.
 ## While driving, the rider is seated on the vehicle and follows it.
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _player == null:
 		return
+	_marker_timer -= delta
+	if _marker_timer <= 0.0:
+		_marker_timer = VEHICLE_MARKER_INTERVAL
+		_ui.minimap.set_markers(_vehicle_markers())
 	if _driving != null:
 		_seat_rider()
 		if Input.is_action_just_pressed("camera_view"):
