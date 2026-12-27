@@ -13,6 +13,8 @@ const CITY_SEED := 4242
 const VEHICLE_REACH := 3.5  # metres from the player to the vehicle that E gets into
 const SEAT_HIP_HEIGHT := 0.9  # hip height of the character model, so a rider's hips sit on the seat
 const CIVILIAN_COUNT := 8
+const TRAFFIC_DRIVING := 4  # NPC cars that drive a loop; the rest of the traffic is parked
+const TRAFFIC_HALF_LOOP := 10.0  # half the side of a traffic loop, in metres
 const LOOT_EXTRA := 36  # random pickups on top of the generator's 18
 const SPAWN_HEIGHT := 0.3
 const GROUND_HALF := 420.0  # matches the ground rectangle in CityGroundPlan
@@ -111,6 +113,29 @@ func _spawn_vehicles() -> void:
 		v.position = Vector3(spots[i].x, GROUND_TOP, spots[i].y)
 		v.destroyed.connect(_on_vehicle_destroyed)
 		add_child(v)
+	_spawn_traffic(spots, sfx)
+
+
+## NPC traffic: cars and bikes spread over the reachable ground. The first TRAFFIC_DRIVING of them drive a small loop
+## around their spot; the rest are parked. Their own seed keeps the spots the same on every run.
+func _spawn_traffic(player_vehicle_spots: Array, sfx: Sfx) -> void:
+	var rng := SeededRng.new(CITY_SEED + 4)
+	var kinds := ["car", "car", "bike", "car", "car", "bike", "car", "bike"]
+	var avoid: Array = city["player_spawns"].duplicate()
+	avoid.append_array(player_vehicle_spots)
+	var spots: Array = CityGenerator._pick_points(rng, city["nav"], city["reach"], avoid, kinds.size(), 30.0, 12.0)
+	for i in mini(kinds.size(), spots.size()):
+		var spot: Vector2 = spots[i]
+		var v := Vehicle.new()
+		v.setup(kinds[i], sfx)
+		v.position = Vector3(spot.x, GROUND_TOP, spot.y)
+		v.destroyed.connect(_on_vehicle_destroyed)
+		add_child(v)
+		if i < TRAFFIC_DRIVING:
+			var h := TRAFFIC_HALF_LOOP
+			var route: Array = [
+				spot + Vector2(-h, -h), spot + Vector2(h, -h), spot + Vector2(h, h), spot + Vector2(-h, h)]
+			v.set_route(route)
 
 
 ## E (or the USE button) gets in the nearest working vehicle, or gets out of the one being driven.

@@ -21,6 +21,14 @@ const EYE_ABOVE_SEAT := 0.7  # metres from the seat to the rider's eyes
 const CAR_EYE_ABOVE_SEAT := 0.25  # the car's roof is low, so the driver's eyes sit closer to the seat
 
 var _wheel_spins: Array = []
+## NPC driving: a looping route of world (x, z) points. An NPC car stops being on autopilot when a player gets in.
+var autopilot := false
+var _route: Array = []
+var _route_index := 0
+var _stuck_time := 0.0
+const NPC_CRUISE := 0.6  # throttle an NPC drives at
+const NPC_WAYPOINT_REACH := 4.0  # metres from a waypoint before it counts as reached
+const NPC_STUCK_SECONDS := 2.5  # stopped this long against something: skip to the next waypoint
 var _front_wheels: Array = []
 var _steer_visual := 0.0
 var _sfx: Sfx = null
@@ -80,9 +88,18 @@ func eye_point() -> Vector3:
 	return seat_point() + Vector3(0.0, above, 0.0)
 
 
+## Gives an NPC vehicle a looping route. An empty route leaves it parked.
+func set_route(points: Array) -> void:
+	_route = points
+	_route_index = 0
+	autopilot = not points.is_empty()
+
+
 func set_driver(on: bool) -> void:
 	if _dead:
 		return
+	if on:
+		autopilot = false
 	driver_on = on
 	if _engine == null:
 		return
@@ -115,6 +132,10 @@ func _physics_process(delta: float) -> void:
 				climb -= 1.0
 		else:
 			handbrake = Input.is_action_pressed("jump")
+	elif autopilot:
+		var ai := _autopilot_inputs(delta)
+		throttle = ai.y
+		steer = ai.x
 	if handbrake:
 		speed = VehicleRules.next_handbrake(speed, spec, delta)
 	else:
@@ -396,3 +417,25 @@ func _animate_wheels(delta: float) -> void:
 		node.rotation.x = wrapf(node.rotation.x + speed * delta / CarParts.WHEEL_RADIUS, -TAU, TAU)
 	for hub in _front_wheels:
 		(hub as Node3D).rotation.y = _steer_visual * CarParts.STEER_LIMIT
+
+
+## Steering and throttle for an NPC on its route: x = steer, y = throttle.
+func _autopilot_inputs(delta: float) -> Vector2:
+	var pos := Vector2(global_position.x, global_position.z)
+	var target: Vector2 = _route[_route_index]
+	if pos.distance_to(target) < NPC_WAYPOINT_REACH:
+		_route_index = (_route_index + 1) % _route.size()
+		target = _route[_route_index]
+	var to := target - pos
+	var wanted := VehicleRules.heading_to(to.x, to.y)
+	var diff := wrapf(heading - wanted, -PI, PI)
+	var steer := clampf(diff * 2.0, -1.0, 1.0)
+	var throttle := NPC_CRUISE if absf(diff) < 1.0 else NPC_CRUISE * 0.5
+	if absf(speed) < 0.5:
+		_stuck_time += delta
+		if _stuck_time > NPC_STUCK_SECONDS:
+			_stuck_time = 0.0
+			_route_index = (_route_index + 1) % _route.size()
+	else:
+		_stuck_time = 0.0
+	return Vector2(steer, throttle)

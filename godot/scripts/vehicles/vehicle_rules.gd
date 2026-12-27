@@ -23,6 +23,11 @@ static func kmh(speed: float) -> float:
 	return absf(speed) * 3.6
 
 
+## The heading that points forward_of() along the offset (dx, dz) in (x, z), for steering toward a target.
+static func heading_to(dx: float, dz: float) -> float:
+	return atan2(-dx, -dz)
+
+
 static func forward_of(heading: float) -> Vector3:
 	return Vector3(-sin(heading), 0.0, -cos(heading))
 

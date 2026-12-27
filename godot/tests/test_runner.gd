@@ -35,7 +35,7 @@ const CarPartsScript := preload("res://scripts/vehicles/car_parts.gd")
 
 ## Every _check() call below. If fewer run (for example because a script failed to load),
 ## the run fails instead of passing silently.
-const EXPECTED_CHECKS := 204
+const EXPECTED_CHECKS := 205
 
 var _passes: int = 0
 var _failures: int = 0
@@ -424,6 +424,7 @@ func _test_vehicles_and_destruction() -> void:
 	_check(is_equal_approx(VehicleRules.next_speed(0.0, 1.0, car, 1.0), 11.0), "a car accelerates from rest at its accel rate")
 	_check(is_equal_approx(VehicleRules.next_speed(33.0, 1.0, car, 10.0), float(car["max_speed"])), "a car stops at its max speed")
 	_check(is_equal_approx(VehicleRules.kmh(float(car["max_speed"])), 120.0), "a car's top speed is exactly 120 km/h")
+	_check(VehicleRules.forward_of(VehicleRules.heading_to(-3.0, 0.0)).is_equal_approx(Vector3(-1.0, 0.0, 0.0)), "an NPC car turns to face the offset it is steering toward")
 	_check(is_equal_approx(VehicleRules.next_speed(10.0, 0.0, car, 0.5), 4.0), "a car with no throttle brakes")
 	_check(is_equal_approx(VehicleRules.next_speed(5.0, -1.0, car, 0.1), 3.8), "reversing brakes first, then heads to the reverse speed")
 	_check(is_equal_approx(VehicleRules.next_heading(0.0, 1.0, 0.0, car, 1.0), 0.0), "a parked vehicle does not turn")
