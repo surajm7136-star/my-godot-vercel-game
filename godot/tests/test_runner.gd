@@ -31,6 +31,7 @@ const InventoryMenuScript := preload("res://scripts/ui/inventory_menu.gd")
 const CharacterSaveScript := preload("res://scripts/character/character_save.gd")
 const BodyChoiceScript := preload("res://scripts/character/body_choice.gd")
 const VehicleDetailsScript := preload("res://scripts/vehicles/vehicle_details.gd")
+const CarPartsScript := preload("res://scripts/vehicles/car_parts.gd")
 
 ## Every _check() call below. If fewer run (for example because a script failed to load),
 ## the run fails instead of passing silently.
@@ -524,9 +525,20 @@ func _test_minimap_and_inventory() -> void:
 	_check(MinimapScript != null and InventoryMenuScript != null and CharacterSaveScript != null, "minimap and inventory scripts compile")
 
 
+func _car_part_names(hex: int) -> PackedStringArray:
+	var names := PackedStringArray()
+	var root := Node3D.new()
+	CarPartsScript.new(root, hex).build()
+	for node in root.get_children():
+		names.append(node.name)
+		for child in node.get_children():
+			names.append(String(node.name) + "/" + String(child.name))
+	return names
+
+
 func _test_vehicle_details() -> void:
 	print("vehicle details: exterior trim and interior parts for each vehicle")
-	var kinds := ["bike", "car", "helicopter", "jet"]
+	var kinds := ["bike", "helicopter", "jet"]
 	var single_surface := true
 	var enough_triangles := true
 	for kind in kinds:
@@ -538,16 +550,12 @@ func _test_vehicle_details() -> void:
 	_check(single_surface, "vehicle details: every vehicle builds exactly one surface")
 	_check(enough_triangles, "vehicle details: every vehicle has at least 40 detail triangles")
 
-	var car_a := VehicleDetailsScript.build("car", 0x3a6fb0).surface_get_arrays(0)
-	var car_b := VehicleDetailsScript.build("car", 0x3a6fb0).surface_get_arrays(0)
-	_check((car_a[Mesh.ARRAY_VERTEX] as PackedVector3Array) == (car_b[Mesh.ARRAY_VERTEX] as PackedVector3Array), "vehicle details: the same vehicle builds the same mesh every time")
-	var car_normals := car_a[Mesh.ARRAY_NORMAL] as PackedVector3Array
-	var unit := true
-	for n in car_normals:
-		if absf(n.length() - 1.0) > 0.001:
-			unit = false
-	_check(unit, "vehicle details: every normal has unit length")
-	_check((car_a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() % 3 == 0, "vehicle details: vertices come in whole triangles")
+	var car_names_a := _car_part_names(0x3a6fb0)
+	var car_names_b := _car_part_names(0x3a6fb0)
+	_check(car_names_a == car_names_b and car_names_a.size() > 0, "car parts: the same car builds the same named parts every time")
+	var car_parts := CarPartsScript.new(Node3D.new(), 0x3a6fb0).build()
+	_check(car_parts.spins.size() == 4 and car_parts.steer.size() == 2, "car parts: four spinning wheels, two of which steer")
+	_check(car_parts.meshes.size() >= 60, "car parts: at least 60 separate parts, each its own mesh")
 
 	var cube_detail := VehicleDetailsScript.new()
 	cube_detail.cube(Vector3.ZERO, Vector3.ONE, 0x888888)

@@ -18,6 +18,11 @@ var health: float = 100.0
 var driver_on: bool = false
 
 const EYE_ABOVE_SEAT := 0.7  # metres from the seat to the rider's eyes
+const CAR_EYE_ABOVE_SEAT := 0.25  # the car's roof is low, so the driver's eyes sit closer to the seat
+
+var _wheel_spins: Array = []
+var _front_wheels: Array = []
+var _steer_visual := 0.0
 var _sfx: Sfx = null
 var _engine: AudioStreamPlayer = null
 var _rotor: Node3D = null
@@ -50,7 +55,8 @@ func setup(vehicle_kind: String, sfx: Sfx) -> void:
 			_helicopter(hex)
 		_:
 			_jet(hex)
-	_add_detail_mesh(kind, hex)
+	if kind != "car":
+		_add_detail_mesh(kind, hex)
 	if _sfx != null:
 		_engine = _sfx.make_loop(_loop_kind())
 		add_child(_engine)
@@ -63,12 +69,15 @@ func is_wrecked() -> bool:
 
 ## Where a rider sits, in this vehicle's local space (feet level with the vehicle's seat height).
 func seat_point() -> Vector3:
+	if kind == "car":
+		return Vector3(CarParts.DRIVER_X, _seat_height(), CarParts.SEAT_Z)
 	return Vector3(0.0, _seat_height(), 0.0)
 
 
 ## Where the rider's eyes are, in this vehicle's local space, for the inside camera.
 func eye_point() -> Vector3:
-	return seat_point() + Vector3(0.0, EYE_ABOVE_SEAT, 0.0)
+	var above := CAR_EYE_ABOVE_SEAT if kind == "car" else EYE_ABOVE_SEAT
+	return seat_point() + Vector3(0.0, above, 0.0)
 
 
 func set_driver(on: bool) -> void:
@@ -111,6 +120,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		speed = VehicleRules.next_speed(speed, throttle, spec, delta)
 	heading = VehicleRules.next_heading(heading, steer, speed, spec, delta)
+	_steer_visual = steer
 	rotation.y = heading
 	var fwd := VehicleRules.forward_of(heading)
 	if bool(spec["air"]):
@@ -132,6 +142,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	_animate_wheels(delta)
 	if _rotor != null and (driver_on or altitude > 0.5):
 		_rotor.rotation.y += delta * (14.0 + absf(speed) * 0.5)
 	if _tail_rotor != null and (driver_on or altitude > 0.5):
@@ -222,24 +233,14 @@ func _bike(hex: int) -> void:
 	_add_sphere(Vector3(0.0, 1.05, -0.9), Vector3(0.12, 0.12, 0.08), 0xfff2c0)
 
 
-## Car: lower body, glass cabin, roof, headlights, tail lights, bumpers and four wheels.
+## Car: built from named parts in CarParts (body, cabin, glass, lights, interior, four wheels that spin and steer).
 func _car(hex: int) -> void:
-	_add_box(Vector3(0.0, 0.55, 0.0), Vector3(2.0, 0.7, 4.2), hex)
-	_add_glass_box(Vector3(0.0, 1.15, 0.25), Vector3(1.8, 0.55, 2.2))
-	_add_box(Vector3(0.0, 1.45, 0.25), Vector3(1.7, 0.08, 2.0), hex)
-	_add_glass_box(Vector3(-0.92, 1.15, 0.25), Vector3(0.05, 0.4, 1.9))
-	_add_glass_box(Vector3(0.92, 1.15, 0.25), Vector3(0.05, 0.4, 1.9))
-	_add_box(Vector3(0.0, 0.62, -2.12), Vector3(2.1, 0.22, 0.12), 0x222222)
-	_add_box(Vector3(0.0, 0.62, 2.12), Vector3(2.1, 0.22, 0.12), 0x222222)
-	for x in [-0.6, 0.6]:
-		_add_box(Vector3(x, 0.62, -2.12), Vector3(0.36, 0.16, 0.05), 0xfff2c0)
-		_add_box(Vector3(x, 0.62, 2.12), Vector3(0.36, 0.16, 0.05), 0xc0241c)
-	for x in [-0.95, 0.95]:
-		for z in [-1.4, 1.4]:
-			_add_wheel(Vector3(x, 0.4, z), 0.4, 0.3)
+	var parts := CarParts.new(self, hex).build()
+	_meshes.append_array(parts.meshes)
+	_wheel_spins = parts.spins
+	_front_wheels = parts.steer
 
 
-## Helicopter: rounded cabin with a glass bubble, tail boom with tail rotor, skids and a main rotor.
 func _helicopter(hex: int) -> void:
 	_add_sphere(Vector3(0.0, 1.4, 0.2), Vector3(0.95, 0.85, 1.3), hex)
 	_add_glass_sphere(Vector3(0.0, 1.55, 1.0), Vector3(0.72, 0.6, 0.6))
@@ -386,3 +387,12 @@ func _add_detail_mesh(vehicle_kind: String, hex: int) -> void:
 	mi.material_override = mat
 	add_child(mi)
 	_meshes.append(mi)
+
+
+## Car wheels turn with the road speed, and the front pair turns with the steering.
+func _animate_wheels(delta: float) -> void:
+	for spin in _wheel_spins:
+		var node := spin as Node3D
+		node.rotation.x = wrapf(node.rotation.x + speed * delta / CarParts.WHEEL_RADIUS, -TAU, TAU)
+	for hub in _front_wheels:
+		(hub as Node3D).rotation.y = _steer_visual * CarParts.STEER_LIMIT

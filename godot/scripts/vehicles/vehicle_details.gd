@@ -1,6 +1,6 @@
 extends CityMeshBuilder
 class_name VehicleDetails
-## Extra detail for each vehicle: trim, lights, mirrors, exhausts, and for the car and bike the seats and dashboard.
+## Extra detail for the bike, helicopter and jet. The car is built from named parts in CarParts instead.
 ## Everything goes into one vertex-coloured mesh per vehicle, so it costs one draw call.
 ##
 ## Parameter block: sizes are metres and match the shapes in vehicle.gd. Colours are sRGB hex. Nothing is random, so
@@ -24,8 +24,6 @@ static func build(kind: String, body_hex: int) -> ArrayMesh:
 	match kind:
 		"bike":
 			d.bike(body_hex)
-		"car":
-			d.car(body_hex)
 		"helicopter":
 			d.helicopter(body_hex)
 		"jet":
@@ -90,34 +88,6 @@ func bike(body: int) -> void:
 	cyl(Vector3(0.24, 0.3, -0.2), Vector3(0.0, 0.0, 1.0), 0.07, 0.9, CHROME)
 	cyl(Vector3(0.0, 1.05, -0.9), Vector3(0.0, 0.0, 1.0), 0.1, 0.04, CHROME)
 	cube(Vector3(0.0, 0.975, 0.42), Vector3(0.28, 0.01, 0.66), LEATHER)
-
-
-## Car: grille, splitter, diffuser, exhaust tips, door seams, handles, mirrors, antenna, roof rails, and the
-## interior: dashboard, steering wheel, two front seats, a rear bench and a rear-view mirror.
-func car(body: int) -> void:
-	cube(Vector3(0.0, 0.78, -2.115), Vector3(0.9, 0.16, 0.03), TRIM)
-	cube(Vector3(0.0, 0.78, -2.13), Vector3(0.8, 0.02, 0.02), CHROME)
-	cube(Vector3(0.0, 0.28, -2.16), Vector3(2.0, 0.04, 0.2), TRIM)
-	cube(Vector3(0.0, 0.3, 2.14), Vector3(1.8, 0.12, 0.14), TRIM)
-	cube(Vector3(0.0, 0.5, 2.12), Vector3(1.0, 0.04, 0.04), CHROME)
-	for x in [-0.45, 0.45]:
-		cyl(Vector3(x, 0.32, 2.16), Vector3(0.0, 0.0, 1.0), 0.06, 0.12, CHROME)
-	for side in [-1.0, 1.0]:
-		cube(Vector3(side * 1.005, 0.6, -0.55), Vector3(0.01, 0.6, 0.02), TRIM)
-		cube(Vector3(side * 1.005, 0.6, 0.9), Vector3(0.01, 0.6, 0.02), TRIM)
-		cube(Vector3(side * 1.01, 0.8, 0.25), Vector3(0.02, 0.04, 0.2), CHROME)
-		cube(Vector3(side * 1.12, 1.12, -0.55), Vector3(0.2, 0.12, 0.08), body)
-		cube(Vector3(side * 0.8, 1.5, 0.25), Vector3(0.05, 0.03, 1.9), TRIM)
-	cyl(Vector3(0.7, 1.8, 1.2), Vector3.UP, 0.01, 0.7, TRIM)
-	# Interior
-	cube(Vector3(0.0, 1.0, -0.55), Vector3(1.7, 0.22, 0.42), DASH)
-	cube(Vector3(0.0, 1.36, -0.25), Vector3(0.3, 0.07, 0.04), DASH)
-	cyl(Vector3(-0.45, 1.08, -0.62), Vector3(0.0, 0.4, 1.0), 0.18, 0.03, TRIM)
-	for x in [-0.45, 0.45]:
-		cube(Vector3(x, 0.92, 0.2), Vector3(0.5, 0.14, 0.52), LEATHER)
-		cube(Vector3(x, 1.15, 0.42), Vector3(0.5, 0.5, 0.12), LEATHER)
-	cube(Vector3(0.0, 0.92, 1.0), Vector3(1.6, 0.14, 0.6), LEATHER)
-	cube(Vector3(0.0, 1.15, 1.28), Vector3(1.6, 0.5, 0.12), LEATHER)
 
 
 ## Helicopter: rotor hub and mast, nav lights, door outlines, a tail light and a tail-rotor shroud.

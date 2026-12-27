@@ -181,7 +181,7 @@ CI for this pass: run 50986373836, RESULT 302 passed, 0 failed, 302 of 302 expec
 | System | Implemented | Automated tests | Editor/Android | Notes |
 |---|---|---|---|---|
 | Vehicle controls | Ground: W throttle, S brake then reverse, A/D steer, Space handbrake. Air: W throttle, A/D turn, Space climb, C descend. E gets in or out. | Handbrake rule and driving rules tested | Not tested | Touch uses the same actions through the stick, JUMP and CROUCH buttons. |
-| Vehicle speed | Raised: bike 26, car 34, helicopter 32, jet 80 (m/s, placeholder tuning) | Car speed rules tested | Not tested | Tuning only; not balanced. |
+| Vehicle speed | Raised: bike 26, car 120 km/h (33.3 m/s), helicopter 32, jet 80 (m/s, placeholder tuning) | Car speed rules tested | Not tested | Tuning only; not balanced. |
 | Vehicle design | More detail: bike frame, seat, spoked wheels; car glass cabin, lights, bumpers; helicopter canopy, skids, spinning tail rotor; jet wings, intakes and canopy | Not testable headless | Not tested | Shapes are still boxes, cylinders and spheres. |
 | Rider on the vehicle | The character sits on the vehicle at its seat, with legs forward and knees bent. It stays visible and follows the vehicle. | Not testable headless | Not tested | Sitting pose is set on the hip and knee pivots. |
 | Destruction of buildings, walls and props | Yes: each building, wall and prop is its own body with health. Bullets and punches damage it; at zero it loses collision and throws debris. | Health rules tested (buildings grow with height, walls tough, small props light) | Not tested | Destroyed objects stay in the navigation grid, so NPC paths still go through them. Roughly one body per obstacle, so draw calls and memory on a phone are unmeasured. |
@@ -218,3 +218,20 @@ Requested by the user to get volumetric light, shadows and mist on the new valle
 **Not built yet from the brief:** the waterfall, volumetric light and mist, smoke and spray particles, fireflies, foliage, moss, PBR detail textures and normal maps, the sunset cycle, and the lit cottage windows. Each needs a device check before it is claimed as working.
 
 CI for the valley stage 1 pass: run 51421862966, RESULT 322 passed, 0 failed, 322 of 322 expected checks ran, no SCRIPT ERROR; export and deploy succeeded.
+
+## Driving pass: car controls, 120 km/h, inside camera, car parts
+
+| System | Implemented | Automated tests | Editor/device | Notes |
+|---|---|---|---|---|
+| Car top speed | Exactly 120 km/h (33.3 m/s); a km/h readout shows while driving | Top speed equals 120 km/h; speed capped at max | Not tested on a device | Acceleration still takes about 3 s to reach the cap. |
+| Driving controls on touch | Entering any vehicle hides the on-foot buttons and shows GAS, BRAKE, HAND (UP for aircraft), DOWN (aircraft), VIEW and USE. Joystick steers. Hidden buttons ignore touches. | Not testable headless | Not tested on a device | Touch-only actions `drive_gas`, `drive_brake`, `camera_view` are registered; keyboard has no VIEW key yet. |
+| Inside camera (VIEW) | Camera sits at the driver's eye point facing the nose; drag to look; VIEW again returns to the chase camera; the rider's body is hidden inside | Not testable headless | Not tested on a device | Eye point is set per vehicle (car: 0.25 m above the seat; others: 0.7 m). Helicopter and jet eye points are not checked against their cabins. |
+| Car as separate named parts | Yes: `CarParts` builds the car as separate nodes (test requires at least 60): body, roof, pillars, glass, lights, bumpers, plates, exhaust, dashboard, steering wheel, seats, rear bench, belt and four wheels | Part count, names identical across builds, four spinning wheels with two steering | Not tested on a device | The old car detail mesh is removed; bike, helicopter and jet still use the merged detail mesh. |
+| Wheels | Spin with road speed; front pair turns with the steering | Not testable headless | Not tested on a device | Wheel spin is visual only. |
+| Seating in the car | The rider sits at the driver's seat (not the centre) | Not testable headless | Not tested on a device | **Seated pose not verified.** The rider's legs and hips may not line up with the seat. |
+| Seating in helicopter and jet | Rider sits at the vehicle's centre | Not testable headless | Not tested | **Not done:** a cabin seat for each aircraft is not placed. |
+| Physics for all vehicles | GAS and BRAKE add to the stick throttle; ground vehicles use Space as handbrake; air vehicles use Space/C to climb and descend | Driving rules tested (acceleration, braking, handbrake, steering) | Not tested on a device | Bike, helicopter and jet use the same throttle code; their driving feel is unchecked. |
+
+**Not done from the request:** a seated pose check for every vehicle, cabin seats in the helicopter and jet, keyboard VIEW key, and a device check of all of the above.
+
+CI for this pass: run 52092582115 (driving controls), RESULT 366 passed, 0 failed, 366 of 366 expected checks ran, no SCRIPT ERROR. The car parts pass: see the CI run on the commit that adds `car_parts.gd`.
