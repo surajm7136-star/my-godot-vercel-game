@@ -30,10 +30,11 @@ const InventoryRulesScript := preload("res://scripts/ui/inventory_rules.gd")
 const InventoryMenuScript := preload("res://scripts/ui/inventory_menu.gd")
 const CharacterSaveScript := preload("res://scripts/character/character_save.gd")
 const BodyChoiceScript := preload("res://scripts/character/body_choice.gd")
+const VehicleDetailsScript := preload("res://scripts/vehicles/vehicle_details.gd")
 
 ## Every _check() call below. If fewer run (for example because a script failed to load),
 ## the run fails instead of passing silently.
-const EXPECTED_CHECKS := 196
+const EXPECTED_CHECKS := 203
 
 var _passes: int = 0
 var _failures: int = 0
@@ -63,6 +64,7 @@ func _init() -> void:
 	_test_vehicles_and_destruction()
 	_test_valley_rules()
 	_test_minimap_and_inventory()
+	_test_vehicle_details()
 	_test_settings_sanitising()
 	_test_project_gravity()
 	print("RESULT: %d passed, %d failed, %d of %d expected checks ran" % [_passes, _failures, _passes + _failures, EXPECTED_CHECKS + _reference_total()])
@@ -519,6 +521,52 @@ func _test_minimap_and_inventory() -> void:
 	_check(BodyChoiceScript.bone_key("DEF-thigh.L") == BodyChoiceScript.bone_key("DEF-thigh_L"), "freya bones: a dot and an underscore name the same bone")
 	_check(BodyChoiceScript.bone_key("DEF-thigh.L") != BodyChoiceScript.bone_key("DEF-thigh.R"), "freya bones: left and right bones stay distinct")
 	_check(MinimapScript != null and InventoryMenuScript != null and CharacterSaveScript != null, "minimap and inventory scripts compile")
+
+
+func _test_vehicle_details() -> void:
+	print("vehicle details: exterior trim and interior parts for each vehicle")
+	var kinds := ["bike", "car", "helicopter", "jet"]
+	var single_surface := true
+	var enough_triangles := true
+	for kind in kinds:
+		var arrays := (VehicleDetailsScript.build(kind, 0x3a6fb0) as ArrayMesh).surface_get_arrays(0) if VehicleDetailsScript.build(kind, 0x3a6fb0).get_surface_count() > 0 else []
+		if VehicleDetailsScript.build(kind, 0x3a6fb0).get_surface_count() != 1:
+			single_surface = false
+		if arrays.is_empty() or (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3 < 40:
+			enough_triangles = false
+	_check(single_surface, "vehicle details: every vehicle builds exactly one surface")
+	_check(enough_triangles, "vehicle details: every vehicle has at least 40 detail triangles")
+
+	var car_a := VehicleDetailsScript.build("car", 0x3a6fb0).surface_get_arrays(0)
+	var car_b := VehicleDetailsScript.build("car", 0x3a6fb0).surface_get_arrays(0)
+	_check((car_a[Mesh.ARRAY_VERTEX] as PackedVector3Array) == (car_b[Mesh.ARRAY_VERTEX] as PackedVector3Array), "vehicle details: the same vehicle builds the same mesh every time")
+	var car_normals := car_a[Mesh.ARRAY_NORMAL] as PackedVector3Array
+	var unit := true
+	for n in car_normals:
+		if absf(n.length() - 1.0) > 0.001:
+			unit = false
+	_check(unit, "vehicle details: every normal has unit length")
+	_check((car_a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() % 3 == 0, "vehicle details: vertices come in whole triangles")
+
+	var cube_detail := VehicleDetailsScript.new()
+	cube_detail.cube(Vector3.ZERO, Vector3.ONE, 0x888888)
+	var cube_arrays := cube_detail.to_array_mesh().surface_get_arrays(0)
+	var cube_ok := _all_normals_outward(cube_arrays)
+	_check(cube_ok, "vehicle details: cube faces point outward")
+
+	var cyl_detail := VehicleDetailsScript.new()
+	cyl_detail.cyl(Vector3.ZERO, Vector3.UP, 0.5, 1.0, 0x888888)
+	_check(_all_normals_outward(cyl_detail.to_array_mesh().surface_get_arrays(0)), "vehicle details: cylinder faces and caps point outward")
+
+
+## True when every normal points away from the centre (the shape is centred on the origin).
+func _all_normals_outward(arrays: Array) -> bool:
+	var verts := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	var normals := arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array
+	for i in verts.size():
+		if normals[i].dot(verts[i]) <= 0.0:
+			return false
+	return true
 
 
 func _test_valley_rules() -> void:

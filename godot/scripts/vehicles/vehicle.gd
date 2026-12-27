@@ -48,6 +48,7 @@ func setup(vehicle_kind: String, sfx: Sfx) -> void:
 			_helicopter(hex)
 		_:
 			_jet(hex)
+	_add_detail_mesh(kind, hex)
 	if _sfx != null:
 		_engine = _sfx.make_loop(_loop_kind())
 		add_child(_engine)
@@ -212,10 +213,10 @@ func _bike(hex: int) -> void:
 ## Car: lower body, glass cabin, roof, headlights, tail lights, bumpers and four wheels.
 func _car(hex: int) -> void:
 	_add_box(Vector3(0.0, 0.55, 0.0), Vector3(2.0, 0.7, 4.2), hex)
-	_add_box(Vector3(0.0, 1.15, 0.25), Vector3(1.8, 0.55, 2.2), 0x1f2a33)
+	_add_glass_box(Vector3(0.0, 1.15, 0.25), Vector3(1.8, 0.55, 2.2))
 	_add_box(Vector3(0.0, 1.45, 0.25), Vector3(1.7, 0.08, 2.0), hex)
-	_add_box(Vector3(-0.92, 1.15, 0.25), Vector3(0.05, 0.4, 1.9), GLASS_HEX)
-	_add_box(Vector3(0.92, 1.15, 0.25), Vector3(0.05, 0.4, 1.9), GLASS_HEX)
+	_add_glass_box(Vector3(-0.92, 1.15, 0.25), Vector3(0.05, 0.4, 1.9))
+	_add_glass_box(Vector3(0.92, 1.15, 0.25), Vector3(0.05, 0.4, 1.9))
 	_add_box(Vector3(0.0, 0.62, -2.12), Vector3(2.1, 0.22, 0.12), 0x222222)
 	_add_box(Vector3(0.0, 0.62, 2.12), Vector3(2.1, 0.22, 0.12), 0x222222)
 	for x in [-0.6, 0.6]:
@@ -229,7 +230,7 @@ func _car(hex: int) -> void:
 ## Helicopter: rounded cabin with a glass bubble, tail boom with tail rotor, skids and a main rotor.
 func _helicopter(hex: int) -> void:
 	_add_sphere(Vector3(0.0, 1.4, 0.2), Vector3(0.95, 0.85, 1.3), hex)
-	_add_sphere(Vector3(0.0, 1.55, 1.0), Vector3(0.72, 0.6, 0.6), GLASS_HEX)
+	_add_glass_sphere(Vector3(0.0, 1.55, 1.0), Vector3(0.72, 0.6, 0.6))
 	_add_box(Vector3(0.0, 1.55, -1.9), Vector3(0.4, 0.4, 2.8), hex)
 	_add_box(Vector3(0.0, 1.85, -3.1), Vector3(0.12, 0.8, 0.5), hex)
 	for x in [-0.8, 0.8]:
@@ -262,7 +263,7 @@ func _helicopter(hex: int) -> void:
 func _jet(hex: int) -> void:
 	_add_cylinder(Vector3(0.0, 1.0, 0.0), 0.6, 5.6, hex, "z")
 	_add_cone(Vector3(0.0, 1.0, -3.2), 0.6, 1.2, hex)
-	_add_sphere(Vector3(0.0, 1.35, 0.9), Vector3(0.5, 0.35, 0.9), GLASS_HEX)
+	_add_glass_sphere(Vector3(0.0, 1.35, 0.9), Vector3(0.5, 0.35, 0.9))
 	for side in [-1.0, 1.0]:
 		_add_box(Vector3(side * 0.6 * 1.6, 0.9, 0.5), Vector3(2.2, 0.08, 2.4), hex, Vector3(0.0, -side * 0.45, 0.0))
 		_add_box(Vector3(side * 0.8, 1.0, -2.2), Vector3(0.35, 0.8, 0.9), hex, Vector3(0.0, 0.0, side * 0.3))
@@ -337,3 +338,39 @@ func _mat(hex: int) -> StandardMaterial3D:
 	m.albedo_color = Color8((hex >> 16) & 255, (hex >> 8) & 255, hex & 255)
 	m.roughness = 0.6
 	return m
+
+
+## Tinted, see-through glass, so the seats and dashboard behind it show.
+func _glass_mat() -> StandardMaterial3D:
+	var m := _mat(GLASS_HEX)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.roughness = 0.1
+	var c := m.albedo_color
+	c.a = 0.4
+	m.albedo_color = c
+	return m
+
+
+func _add_glass_box(pos: Vector3, size: Vector3) -> void:
+	_add_box(pos, size, GLASS_HEX)
+	(_meshes[_meshes.size() - 1] as MeshInstance3D).material_override = _glass_mat()
+
+
+func _add_glass_sphere(pos: Vector3, scale_xyz: Vector3) -> void:
+	_add_sphere(pos, scale_xyz, GLASS_HEX)
+	(_meshes[_meshes.size() - 1] as MeshInstance3D).material_override = _glass_mat()
+
+
+## Trim, lights, mirrors, exhausts and interior parts from VehicleDetails, in one mesh so it adds a single draw call.
+func _add_detail_mesh(vehicle_kind: String, hex: int) -> void:
+	var mesh := VehicleDetails.build(vehicle_kind, hex)
+	if mesh.get_surface_count() == 0:
+		return
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 0.6
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	add_child(mi)
+	_meshes.append(mi)
