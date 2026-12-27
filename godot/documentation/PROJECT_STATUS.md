@@ -234,4 +234,4 @@ CI for the valley stage 1 pass: run 51421862966, RESULT 322 passed, 0 failed, 32
 
 **Not done from the request:** a seated pose check for every vehicle, cabin seats in the helicopter and jet, keyboard VIEW key, and a device check of all of the above.
 
-CI for this pass: run 52092582115 (driving controls), RESULT 366 passed, 0 failed, 366 of 366 expected checks ran, no SCRIPT ERROR. The car parts pass: see the CI run on the commit that adds `car_parts.gd`.
+CI for this pass: run 52092582115 (driving controls), RESULT 366 passed, 0 failed, 366 of 366 expected checks ran, no SCRIPT ERROR. The car parts pass: CI run 52093695086 (commit dd90fde), RESULT 366 passed, 0 failed, 366 of 366 expected checks ran, no SCRIPT ERROR; export and deploy succeeded.
