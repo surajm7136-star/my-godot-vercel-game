@@ -130,7 +130,7 @@ func _build_interior() -> void:
 func _build_wheels() -> void:
 	for x in [-WHEEL_X, WHEEL_X]:
 		for z in [-WHEEL_Z, WHEEL_Z]:
-			var front := z < 0.0
+			var front: bool = z < 0.0
 			var corner := ("F" if front else "R") + ("L" if x < 0.0 else "R")
 			_wheel(corner, Vector3(x, WHEEL_Y, z), front)
 
