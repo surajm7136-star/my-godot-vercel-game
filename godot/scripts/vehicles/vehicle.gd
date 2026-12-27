@@ -153,7 +153,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
 	move_and_slide()
 	_crash_cooldown -= delta
-	if get_slide_collision_count() > 0 and _crash_cooldown <= 0.0:
+	if _crash_cooldown <= 0.0 and _hit_wall():
 		var damage := VehicleRules.crash_damage(speed)
 		if damage > 0.0:
 			_crash_cooldown = 0.4
@@ -439,3 +439,12 @@ func _autopilot_inputs(delta: float) -> Vector2:
 	else:
 		_stuck_time = 0.0
 	return Vector2(steer, throttle)
+
+
+## True if the slide touched something steep (a wall, a car, a pillar). Driving on the road also reports
+## contacts with the ground, and those are not crashes.
+func _hit_wall() -> bool:
+	for i in get_slide_collision_count():
+		if VehicleRules.is_wall_hit(get_slide_collision(i).get_normal()):
+			return true
+	return false

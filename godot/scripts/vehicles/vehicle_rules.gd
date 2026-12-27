@@ -60,6 +60,11 @@ static func next_altitude(altitude: float, climb: float, spec: Dictionary, dt: f
 	return clampf(altitude + climb * float(spec["climb"]) * dt, float(spec["min_alt"]), float(spec["max_alt"]))
 
 
+## A contact counts as a wall hit when its surface is steep. Floors and slopes have a mostly upward normal.
+static func is_wall_hit(normal: Vector3) -> bool:
+	return absf(normal.y) < 0.5
+
+
 ## Damage from a crash: nothing below the crash speed, growing with speed above it.
 static func crash_damage(speed: float) -> float:
 	return maxf(0.0, absf(speed) - 6.0) * 4.0
